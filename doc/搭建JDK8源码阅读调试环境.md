@@ -200,3 +200,7 @@ Exception: java.lang.NullPointerException thrown from the UncaughtExceptionHandl
 ```
 File–>Settings–>Build,Execution,Deployment–>Compiler，将Build process中的Shared heap size(Mbytes)选项加大，默认值是700，调至1200就可以了
 ```
+
+# 小结
+
+通过上述步骤，基本搭建了JDK8源码的阅读调试环境，如果后续存在相关问题，将会进一步完善。

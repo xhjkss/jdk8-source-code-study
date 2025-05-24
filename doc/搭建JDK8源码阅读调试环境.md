@@ -9,3 +9,50 @@
 # 步骤三：修改IDEA相关配置
 
 使用IDEA在Project Structure设置SDK时，将JDK1.8源码位置设置为当前项目中的源码根目录。
+
+# 步骤四：解决文件缺失问题一
+
+使用Maven构建项目时存在一些错误，部分错误内容如下：
+
+``` 
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/java/swing/plaf/gtk/GTKPainter.java:[27,15] 找不到符号
+  符号:   类 UNIXToolkit
+  位置: 程序包 sun.awt
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/java/swing/plaf/gtk/PangoFonts.java:[33,16] 找不到符号
+  符号:   类 FontConfigManager
+  位置: 程序包 sun.font
+```
+
+根据上述错误信息，说明源码中引入类UNIXToolkit、FontConfigManager时发生错误，说明源码缺少UNIXToolkit.java、FontConfigManager.java这两个文件。
+
+发生该错误的原因是在Windows平台下的JDK8源码缺少这两个java类文件，解决方法是需要在[OpenJDK](http://openjdk.java.net/)网站上下载这两个类文件并引入到本项目中。
+
+UNIXToolkit.java、FontConfigManager.java这两个文件是在sun包下，对应sun包的相关说明如下：
+
++ J2SE中的类大致可以划分为以下的各个包：java，javax，org，sun
+
++ 除了sun包，其它各个包都是Java平台的标准实现，并且今后也将被继续支持。
+
++ 一般说来，sun之类的包并不包含在Java平台的标准中，它与操作系统相关，在不同的操作系统（如Solaris，Windows，Linux，Mac等等）中的实现也各不相同，并且可能随着J2SE版本不定期变化。
+
++ 因此，直接调用sun包的程序代码并不是100％的Java实现。也就是说：sun包并不是API公开接口的一部分，调用sun包的程序并不能确保工作在所有Java平台上，事实上，这样的程序并不能工作在今后的Java平台上。
+
+> 上述内容参考链接：[用Intellij idea创建Maven项目JDK8源码阅读环境问题整理 - 极客子羽 - 博客园](https://www.cnblogs.com/kendoziyu/p/14446030.html)
+>
+> J2SE相关说明：
+>
+> + **J2SE**是什么
+>
+>   **J2SE**（Java 2 Standard Edition）是Java平台的标准版，主要用于开发桌面应用软件。它是Java平台的三个版本之一，另外两个版本是J2EE（Java 2 Enterprise Edition）和J2ME（Java 2 Micro Edition）
+>
+> + **J2SE的定义和用途**
+>
+>   J2SE是Java平台的基础，包含了Java语言的核心类库，例如数据库连接、接口定义、输入/输出、网络编程等。它主要用于开发客户端应用程序，如文本编辑器、下载软件、即时通讯工具等。
+>
+> + **J2SE的架构**
+>
+>   J2SE的架构包括用户界面、集成库、语言和工具基础库、其他基础库以及Java虚拟机等组件。这些组件提供了丰富的用户界面、良好的性能、多功能性、可移植性和安全性。
+>
+> + **J2SE与J2EE、J2ME的关系**
+>
+>   J2SE是J2EE和J2ME的基础。J2EE扩展了J2SE，增加了企业级应用开发的特性，如EJB、Servlet、JSP、XML、事务控制等。J2ME则是J2SE的精简版，主要用于嵌入式系统和移动平台的开发，如手机、PDA、机顶盒等。

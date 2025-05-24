@@ -137,6 +137,60 @@ UNIXToolkit.java、FontConfigManager.java这两个文件是在sun包下，对应
 >
 > **BOOTCLASSPATH** 是一个环境变量，用于指定 Java 虚拟机（JVM）启动时需要加载的核心类库路径。
 
+# 步骤八：解决对JDK8源码修改注释(未修改代码)出现的相关问题
+
+对JDK8源码修改注释(未修改代码)后，使用IDEA进行Debug时会出现"Source code does not match the bytecode"问题
+
+问题现象：在源代码和字节码文件中，两者关于同一行代码的匹配存在问题，在IDEA对源代码的Debug过程中，IDEA定位的代码与实际正在执行的代码不一致。
+
+解决方法：使用java提供的endorsed技术，将自己编译过后的JDK8字节码类文件覆盖系统原有类文件。
+
+具体步骤如下：
+
+1. 使用maven对本项目进行编译，编译成功后会产生类字节码文件
+
+2. 使用脚本将这些类字节码文件打包成jar包，将jar移动到JDK8安装位置对应的endorsed目录下，实现类字节码替换
+
+脚本文件内容如下：
+
+```bat
+@echo off
+
+rem 该部分脚本的作用是将maven编译后的JDK8源码字节码文件打包成一个jar文件
+set "JDK8_SOURCE_CODE_OUTPUT_DIR=..\jdk8-source-code\target\classes"
+cd "%JDK8_SOURCE_CODE_OUTPUT_DIR%"
+jar cf0 jdk8-source-code.jar *
+
+rem 该部分脚本的作用是将打包后的jar文件移动到JDK的endorsed目录中
+set "JRE_LIB_ENDORSED_DIR=%JAVA_HOME%\jre\lib\endorsed"
+if not exist "%JRE_LIB_ENDORSED_DIR%" mkdir "%JRE_LIB_ENDORSED_DIR%"
+move jdk8-source-code.jar "%JRE_LIB_ENDORSED_DIR%"
+```
+
+如果想要同时对JDK8源码中的注释和代码进行修改，该方法并不能解决这类问题。因为尝试该方法后，使用IDEA对源码进行调试时会报错，错误信息如下：
+
+```
+Error occurred during initialization of VM
+java.lang.ExceptionInInitializerError
+	at sun.misc.Unsafe.<clinit>(Unsafe.java:49)
+	at sun.misc.SharedSecrets.<clinit>(SharedSecrets.java:48)
+	at java.lang.ref.Reference.<clinit>(Reference.java:235)
+Caused by: java.lang.NullPointerException
+	at java.util.HashMap.put(HashMap.java:613)
+	at sun.reflect.Reflection.<clinit>(Reflection.java:46)
+	at sun.misc.Unsafe.<clinit>(Unsafe.java:49)
+	at sun.misc.SharedSecrets.<clinit>(SharedSecrets.java:48)
+	at java.lang.ref.Reference.<clinit>(Reference.java:235)
+
+
+Exception: java.lang.NullPointerException thrown from the UncaughtExceptionHandler in thread "Reference Handler"
+```
+
+> **对endorsed技术的说明**：
+>
+> 1. 关于 endorsed ：可以的简单理解为 -Djava.endorsed.dirs 指定的目录面放置的jar文件，将有覆盖系统API的功能。但是能够覆盖的类是有限制的，其中不包括java.lang包中的类(出于安全的考虑)。
+> 2. 为什么必须使用 endorsed 进行替换 jdk 中的类呢？因为java是采用双亲委派机制进行加载class类的。而jdk提供的类只能由类加载器Bootstrap进行加载。如果你想要在应用程序中替换掉jdk中的某个类是无法做到的，所以java提供了endorsed来达到你想要替换到系统中的类。
+
 # 可能出现的问题
 
 ## OOM，内存溢出，资源不足问题

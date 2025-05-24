@@ -213,9 +213,11 @@ public class ThreadLocalRandom extends Random {
     }
 
     /**
-     * Returns the current thread's {@code ThreadLocalRandom}.
+     * 返回当前线程的 {@code ThreadLocalRandom} 实例。
      *
-     * @return the current thread's {@code ThreadLocalRandom}
+     * 这个方法在ThreadLocalRandom类中是非常重要的一个公共访问点，让每个线程都能获取到自己专属的随机数生成器实例，这样可以避免多线程环境下的竞争问题。
+     *
+     * @return 当前线程的 {@code ThreadLocalRandom} 实例
      */
     public static ThreadLocalRandom current() {
         if (UNSAFE.getInt(Thread.currentThread(), PROBE) == 0)

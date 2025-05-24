@@ -26,78 +26,57 @@
 package java.lang;
 
 /**
- * The abstract class {@code Number} is the superclass of platform
- * classes representing numeric values that are convertible to the
- * primitive types {@code byte}, {@code double}, {@code float}, {@code
- * int}, {@code long}, and {@code short}.
+ * 抽象类 {@code Number} 是平台类的超类，这些平台类表示可转换为原始类型
+ * {@code byte}、{@code double}、{@code float}、{@code int}、{@code long} 和 {@code short} 的数值。
  *
- * The specific semantics of the conversion from the numeric value of
- * a particular {@code Number} implementation to a given primitive
- * type is defined by the {@code Number} implementation in question.
+ * 特定 {@code Number} 实现的数值转换为给定原始类型的具体语义由相关的 {@code Number} 实现定义。
  *
- * For platform classes, the conversion is often analogous to a
- * narrowing primitive conversion or a widening primitive conversion
- * as defining in <cite>The Java&trade; Language Specification</cite>
- * for converting between primitive types.  Therefore, conversions may
- * lose information about the overall magnitude of a numeric value, may
- * lose precision, and may even return a result of a different sign
- * than the input.
+ * 对于平台类，这种转换通常类似于 <cite>Java&trade; 语言规范</cite> 中定义的原始类型之间的窄化原始转换或扩展原始转换。
+ * 因此，转换可能会丢失数值的整体大小信息，可能会丢失精度，甚至可能返回与输入不同符号的结果。
  *
- * See the documentation of a given {@code Number} implementation for
- * conversion details.
+ * 有关转换详情，请参阅给定 {@code Number} 实现的文档。
  *
  * @author      Lee Boynton
  * @author      Arthur van Hoff
- * @jls 5.1.2 Widening Primitive Conversions
- * @jls 5.1.3 Narrowing Primitive Conversions
+ * @jls 5.1.2 扩展原始转换
+ * @jls 5.1.3 窄化原始转换
  * @since   JDK1.0
  */
 public abstract class Number implements java.io.Serializable {
     /**
-     * Returns the value of the specified number as an {@code int},
-     * which may involve rounding or truncation.
+     * 将指定数字的值作为 {@code int} 返回，这可能涉及四舍五入或截断。
      *
-     * @return  the numeric value represented by this object after conversion
-     *          to type {@code int}.
+     * @return 该对象表示的数值转换为{@code int} 类型后的结果。
      */
     public abstract int intValue();
 
     /**
-     * Returns the value of the specified number as a {@code long},
-     * which may involve rounding or truncation.
+     * 将指定数字的值作为 {@code long} 返回，这可能涉及四舍五入或截断。
      *
-     * @return  the numeric value represented by this object after conversion
-     *          to type {@code long}.
+     * @return 该对象表示的数值转换为 {@code long} 类型后的结果。
      */
     public abstract long longValue();
 
     /**
-     * Returns the value of the specified number as a {@code float},
-     * which may involve rounding.
+     * 将指定数字的值作为 {@code float} 返回，这可能涉及四舍五入。
      *
-     * @return  the numeric value represented by this object after conversion
-     *          to type {@code float}.
+     * @return  该对象表示的数值转换为 {@code float} 类型后的结果。
      */
     public abstract float floatValue();
 
     /**
-     * Returns the value of the specified number as a {@code double},
-     * which may involve rounding.
+     * 将指定数字的值作为 {@code double} 返回，这可能涉及四舍五入。
      *
-     * @return  the numeric value represented by this object after conversion
-     *          to type {@code double}.
+     * @return  该对象表示的数值转换为 {@code double} 类型后的结果。
      */
     public abstract double doubleValue();
 
     /**
-     * Returns the value of the specified number as a {@code byte},
-     * which may involve rounding or truncation.
+     * 将指定数字的值作为 {@code byte} 返回，这可能涉及四舍五入或截断。
      *
-     * <p>This implementation returns the result of {@link #intValue} cast
-     * to a {@code byte}.
+     * <p>此实现返回 {@link #intValue} 的结果强制转换为{@code byte} 类型。
      *
-     * @return  the numeric value represented by this object after conversion
-     *          to type {@code byte}.
+     * @return  该对象表示的数值转换为 {@code byte} 类型后的结果。
      * @since   JDK1.1
      */
     public byte byteValue() {
@@ -105,20 +84,17 @@ public abstract class Number implements java.io.Serializable {
     }
 
     /**
-     * Returns the value of the specified number as a {@code short},
-     * which may involve rounding or truncation.
+     * 将指定数字的值作为 {@code short} 返回，这可能涉及四舍五入或截断。
      *
-     * <p>This implementation returns the result of {@link #intValue} cast
-     * to a {@code short}.
+     * <p>此实现返回 {@link #intValue} 的结果强制转换为 {@code short} 类型。
      *
-     * @return  the numeric value represented by this object after conversion
-     *          to type {@code short}.
+     * @return  该对象表示的数值转换为 {@code short} 类型后的结果。
      * @since   JDK1.1
      */
     public short shortValue() {
         return (short)intValue();
     }
 
-    /** use serialVersionUID from JDK 1.0.2 for interoperability */
+    /** 使用来自JDK 1.0.2的serialVersionUID以保持互操作性 */
     private static final long serialVersionUID = -8742448824652078965L;
 }

@@ -56,3 +56,17 @@ UNIXToolkit.java、FontConfigManager.java这两个文件是在sun包下，对应
 > + **J2SE与J2EE、J2ME的关系**
 >
 >   J2SE是J2EE和J2ME的基础。J2EE扩展了J2SE，增加了企业级应用开发的特性，如EJB、Servlet、JSP、XML、事务控制等。J2ME则是J2SE的精简版，主要用于嵌入式系统和移动平台的开发，如手机、PDA、机顶盒等。
+
+# 步骤五：解决文件缺失问题二
+
+使用Maven构建项目时存在一些错误，部分错误内容如下：
+
+``` 
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/javax/swing/plaf/basic/BasicComboBoxEditor.java:[35,24] 程序包sun.reflect.misc不存在
+```
+
+根据上述错误信息-"程序包sun.reflect.misc不存在"，说明源码缺少sun.reflect.misc包下的文件，这些文件在JDK8环境安装目录中。
+
+如果JDK8环境安装根目录为/jdk8，则这些文件存在于/jdk8/jre/lib/rt.jar包中，所以需要将rt.jar引入到本项目中。
+
+因为本项目是maven项目，所以这里采用配置pom.xml文件来引入rt.jar，这样也易于项目移植。

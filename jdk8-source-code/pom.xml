@@ -15,4 +15,15 @@
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
     </properties>
+
+    <dependencies>
+        <!-- 如果JDK8安装根目录为/jdk8，则引入/jdk8/jre/lib/rt.jar -->
+        <dependency>
+            <groupId>com.sun</groupId>
+            <artifactId>jdk8-jre-lib-rt-jar</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/rt.jar</systemPath>
+        </dependency>
+    </dependencies>
 </project>

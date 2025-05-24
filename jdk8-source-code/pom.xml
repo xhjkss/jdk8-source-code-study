@@ -25,5 +25,13 @@
             <scope>system</scope>
             <systemPath>${project.basedir}/../lib/rt.jar</systemPath>
         </dependency>
+        <!-- 如果JDK8安装根目录为/jdk8，则引入/jdk8/lib/tools.jar -->
+        <dependency>
+            <groupId>com.sun</groupId>
+            <artifactId>jdk8-lib-tools-jar</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/tools.jar</systemPath>
+        </dependency>
     </dependencies>
 </project>

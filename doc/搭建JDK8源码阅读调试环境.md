@@ -70,3 +70,19 @@ UNIXToolkit.java、FontConfigManager.java这两个文件是在sun包下，对应
 如果JDK8环境安装根目录为/jdk8，则这些文件存在于/jdk8/jre/lib/rt.jar包中，所以需要将rt.jar引入到本项目中。
 
 因为本项目是maven项目，所以这里采用配置pom.xml文件来引入rt.jar，这样也易于项目移植。
+
+# 步骤六：解决文件缺失问题三
+
+使用Maven构建项目时存在一些错误，部分错误内容如下：
+
+``` 
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/source/util/JavacTask.java:[40,31] 程序包com.sun.tools.javac.api不存在
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/source/util/JavacTask.java:[41,38] 程序包com.sun.tools.javac.processing不存在
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/source/util/JavacTask.java:[42,32] 程序包com.sun.tools.javac.util不存在
+```
+
+根据上述错误信息，说明源码缺少com.sun.tools包下的相关文件，这些文件在JDK8环境安装目录中。
+
+如果JDK8环境安装根目录为/jdk8，则这些文件存在于/jdk8/lib/tools.jar包中，所以需要将tools.jar引入到本项目中。
+
+因为本项目是maven项目，所以这里采用配置pom.xml文件来引入tools.jar，这样也易于项目移植。

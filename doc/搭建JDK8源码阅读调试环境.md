@@ -86,3 +86,13 @@ UNIXToolkit.java、FontConfigManager.java这两个文件是在sun包下，对应
 如果JDK8环境安装根目录为/jdk8，则这些文件存在于/jdk8/lib/tools.jar包中，所以需要将tools.jar引入到本项目中。
 
 因为本项目是maven项目，所以这里采用配置pom.xml文件来引入tools.jar，这样也易于项目移植。
+
+# 可能出现的问题
+
+## OOM，内存溢出，资源不足问题
+
+使用IDEA菜单栏的Build构建项目时，可能出现OOM错误，解决方法如下：
+
+```
+File–>Settings–>Build,Execution,Deployment–>Compiler，将Build process中的Shared heap size(Mbytes)选项加大，默认值是700，调至1200就可以了
+```

@@ -87,6 +87,56 @@ UNIXToolkit.java、FontConfigManager.java这两个文件是在sun包下，对应
 
 因为本项目是maven项目，所以这里采用配置pom.xml文件来引入tools.jar，这样也易于项目移植。
 
+# 步骤七：解决文件缺失问题四
+
+使用Maven插件maven-compiler-plugin构建项目时，设置bootclasspath参数后构建项目存在一些问题，pom.xml相关内容如下：
+
+```pom.xml
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>3.8.1</version>
+            <configuration>
+                <source>8</source>
+                <target>8</target>
+                <compilerArguments>
+                    <bootclasspath>${project.basedir}/../lib/rt.jar;${project.basedir}/../lib/tools.jar</bootclasspath>
+                </compilerArguments>
+            </configuration>
+        </plugin>
+    </plugins>
+</build>
+```
+
+错误信息如下：
+
+``` 错误信息
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/java/security/MessageDigest.java:[41,20] 程序包javax.crypto不存在
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/java/security/MessageDigest.java:[607,34] 找不到符号
+[ERROR]   符号:   类 SecretKey
+[ERROR]   位置: 类 java.security.MessageDigest.Delegate
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/org/apache/xml/internal/security/keys/keyresolver/KeyResolverSpi.java:[145,24] 找不到符号
+[ERROR]   符号:   类 SecretKey
+[ERROR]   位置: 类 com.sun.org.apache.xml.internal.security.keys.keyresolver.KeyResolverSpi
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/org/apache/xml/internal/security/keys/keyresolver/KeyResolverSpi.java:[160,12] 找不到符号
+[ERROR]   符号:   类 SecretKey
+[ERROR]   位置: 类 com.sun.org.apache.xml.internal.security.keys.keyresolver.KeyResolverSpi
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/com/sun/org/apache/xml/internal/security/keys/keyresolver/implementations/SecretKeyResolver.java:[82,15] 找不到符号
+[ERROR]   符号:   类 SecretKey
+[ERROR]   位置: 类 com.sun.org.apache.xml.internal.security.keys.keyresolver.implementations.SecretKeyResolver
+[ERROR] /D:/IDEA_Code_Store_Position/jdk8-source-code-study/jdk8-source-code/src/main/java/java/security/KeyStore.java:[638,23] 找不到符号
+```
+
+解决方法：如果JDK8环境安装根目录为/jdk8，将/jdk8/jre/lib/jce.jar引入到本项目中。
+
+因为本项目是maven项目，所以这里采用配置pom.xml文件来引入jce.jar，这样也易于项目移植。
+
+> **BOOTCLASSPATH** 相关说明：
+>
+> **BOOTCLASSPATH** 是一个环境变量，用于指定 Java 虚拟机（JVM）启动时需要加载的核心类库路径。
+
 # 可能出现的问题
 
 ## OOM，内存溢出，资源不足问题

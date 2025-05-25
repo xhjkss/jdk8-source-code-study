@@ -38,39 +38,26 @@ import java.util.concurrent.TimeUnit;
 import java.util.Collection;
 
 /**
- * A reentrant mutual exclusion {@link Lock} with the same basic
- * behavior and semantics as the implicit monitor lock accessed using
- * {@code synchronized} methods and statements, but with extended
- * capabilities.
+ * 一个可重入的互斥{@link Lock}，
+ * 具有与使用{@code synchronized}方法和语句访问的隐式监视器锁相同的基本行为和语义，但具有扩展功能。
  *
- * <p>A {@code ReentrantLock} is <em>owned</em> by the thread last
- * successfully locking, but not yet unlocking it. A thread invoking
- * {@code lock} will return, successfully acquiring the lock, when
- * the lock is not owned by another thread. The method will return
- * immediately if the current thread already owns the lock. This can
- * be checked using methods {@link #isHeldByCurrentThread}, and {@link
- * #getHoldCount}.
+ * <p>一个{@code ReentrantLock}被最后成功锁定但尚未解锁它的线程<em>拥有</em>。
+ * 当锁未被其他线程拥有时，调用{@code lock}的线程将返回并成功获取锁。
+ * 如果当前线程已经拥有该锁，该方法将立即返回。
+ * 这可以通过方法{@link #isHeldByCurrentThread}和{@link #getHoldCount}来检查。
  *
- * <p>The constructor for this class accepts an optional
- * <em>fairness</em> parameter.  When set {@code true}, under
- * contention, locks favor granting access to the longest-waiting
- * thread.  Otherwise this lock does not guarantee any particular
- * access order.  Programs using fair locks accessed by many threads
- * may display lower overall throughput (i.e., are slower; often much
- * slower) than those using the default setting, but have smaller
- * variances in times to obtain locks and guarantee lack of
- * starvation. Note however, that fairness of locks does not guarantee
- * fairness of thread scheduling. Thus, one of many threads using a
- * fair lock may obtain it multiple times in succession while other
- * active threads are not progressing and not currently holding the
- * lock.
- * Also note that the untimed {@link #tryLock()} method does not
- * honor the fairness setting. It will succeed if the lock
- * is available even if other threads are waiting.
+ * <p>此类的构造函数接受一个可选的<em>公平性</em>参数。当设置为{@code true}时，
+ * 在争用情况下，锁倾向于授予访问权给等待时间最长的线程。
+ * 否则，此锁不保证任何特定的访问顺序。
+ * 使用公平锁的多线程程序可能会显示出较低的整体吞吐量（即，速度较慢；通常慢很多）
+ * 相比默认设置，但获取锁的时间方差较小，并且保证不会出现饥饿现象。
+ * 然而请注意，锁的公平性并不保证线程调度的公平性。
+ * 因此，使用公平锁的多个线程中的一个可能会连续多次获得锁，而其他活动线程没有进展且当前未持有锁。
+ * 另外请注意，不计时的{@link #tryLock()}方法不遵守公平性设置。
+ * 如果锁可用，它将成功，即使其他线程正在等待。
  *
- * <p>It is recommended practice to <em>always</em> immediately
- * follow a call to {@code lock} with a {@code try} block, most
- * typically in a before/after construction such as:
+ * <p>建议的做法是<em>始终</em>立即在{@code lock}调用之后跟随一个{@code try}块，
+ * 通常采用如下前置/后置结构：
  *
  *  <pre> {@code
  * class X {
@@ -78,53 +65,47 @@ import java.util.Collection;
  *   // ...
  *
  *   public void m() {
- *     lock.lock();  // block until condition holds
+ *     lock.lock();  // 阻塞直到条件满足
  *     try {
- *       // ... method body
+ *       // ... 方法体
  *     } finally {
  *       lock.unlock()
  *     }
  *   }
  * }}</pre>
  *
- * <p>In addition to implementing the {@link Lock} interface, this
- * class defines a number of {@code public} and {@code protected}
- * methods for inspecting the state of the lock.  Some of these
- * methods are only useful for instrumentation and monitoring.
+ * <p>除了实现{@link Lock}接口外，此类还定义了许多{@code public}和{@code protected}方法用于检查锁的状态。其中一些方法只对检测和监控有用。
  *
- * <p>Serialization of this class behaves in the same way as built-in
- * locks: a deserialized lock is in the unlocked state, regardless of
- * its state when serialized.
+ * <p>此类的序列化行为与内置锁相同：
+ * 反序列化的锁处于未锁定状态，无论其序列化时的状态如何。
  *
- * <p>This lock supports a maximum of 2147483647 recursive locks by
- * the same thread. Attempts to exceed this limit result in
- * {@link Error} throws from locking methods.
+ * <p>此锁支持同一线程最多进行2147483647次递归锁定。
+ * 尝试超过此限制将导致锁定方法抛出{@link Error}。
  *
  * @since 1.5
  * @author Doug Lea
  */
 public class ReentrantLock implements Lock, java.io.Serializable {
     private static final long serialVersionUID = 7373984872572414699L;
-    /** Synchronizer providing all implementation mechanics */
+    /** 提供所有实现机制的同步器 */
     private final Sync sync;
 
     /**
-     * Base of synchronization control for this lock. Subclassed
-     * into fair and nonfair versions below. Uses AQS state to
-     * represent the number of holds on the lock.
+     * 这个锁的同步控制基础。下面分为公平和非公平版本的子类。
+     * 使用AQS状态来表示对锁的持有次数。
      */
     abstract static class Sync extends AbstractQueuedSynchronizer {
         private static final long serialVersionUID = -5179523762034025860L;
 
         /**
-         * Performs {@link Lock#lock}. The main reason for subclassing
-         * is to allow fast path for nonfair version.
+         * 执行 {@link Lock#lock}。
+         * 子类化的主要原因是为了允许非公平版本的快速路径。
          */
         abstract void lock();
 
         /**
-         * Performs non-fair tryLock.  tryAcquire is implemented in
-         * subclasses, but both need nonfair try for trylock method.
+         * 执行非公平的tryLock。
+         * tryAcquire在子类中实现，但是trylock方法都需要非公平的尝试。
          */
         final boolean nonfairTryAcquire(int acquires) {
             final Thread current = Thread.currentThread();
@@ -145,11 +126,15 @@ public class ReentrantLock implements Lock, java.io.Serializable {
             return false;
         }
 
+        // 方法返回当前锁是不是没有被线程持有
         protected final boolean tryRelease(int releases) {
+            // 减少可重入次数
             int c = getState() - releases;
+            // 当前线程不是持有锁的线程，抛出异常
             if (Thread.currentThread() != getExclusiveOwnerThread())
                 throw new IllegalMonitorStateException();
             boolean free = false;
+            // 如果持有线程全部释放，将当前独占锁所有线程设置为null，并更新state
             if (c == 0) {
                 free = true;
                 setExclusiveOwnerThread(null);
@@ -183,7 +168,7 @@ public class ReentrantLock implements Lock, java.io.Serializable {
         }
 
         /**
-         * Reconstitutes the instance from a stream (that is, deserializes it).
+         * 从流中重构实例（即，反序列化它）。
          */
         private void readObject(java.io.ObjectInputStream s)
             throws java.io.IOException, ClassNotFoundException {
@@ -193,14 +178,13 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Sync object for non-fair locks
+     * 非公平锁的同步对象
      */
     static final class NonfairSync extends Sync {
         private static final long serialVersionUID = 7316153563782823691L;
 
         /**
-         * Performs lock.  Try immediate barge, backing up to normal
-         * acquire on failure.
+         * 执行锁定。尝试立即抢占，如果失败则回退到普通的获取方式。
          */
         final void lock() {
             if (compareAndSetState(0, 1))
@@ -215,7 +199,7 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Sync object for fair locks
+     * 公平锁的同步对象
      */
     static final class FairSync extends Sync {
         private static final long serialVersionUID = -3000897897090466540L;
@@ -225,13 +209,14 @@ public class ReentrantLock implements Lock, java.io.Serializable {
         }
 
         /**
-         * Fair version of tryAcquire.  Don't grant access unless
-         * recursive call or no waiters or is first.
+         * tryAcquire的公平版本。
+         * 除非是递归调用、没有等待者或者是第一个等待者，否则不授予访问权。
          */
         protected final boolean tryAcquire(int acquires) {
             final Thread current = Thread.currentThread();
             int c = getState();
             if (c == 0) {
+                // TODO:与非公平版本的区别在于这里检查同步队列中是否有等待者，这里调用了hasQueuedPredecessors()方法进行检查
                 if (!hasQueuedPredecessors() &&
                     compareAndSetState(0, acquires)) {
                     setExclusiveOwnerThread(current);
@@ -250,133 +235,99 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Creates an instance of {@code ReentrantLock}.
-     * This is equivalent to using {@code ReentrantLock(false)}.
+     * 创建一个 {@code ReentrantLock} 实例。
+     * 这等同于使用 {@code ReentrantLock(false)}。
      */
     public ReentrantLock() {
         sync = new NonfairSync();
     }
 
     /**
-     * Creates an instance of {@code ReentrantLock} with the
-     * given fairness policy.
+     * 创建一个具有给定公平性策略的 {@code ReentrantLock} 实例。
      *
-     * @param fair {@code true} if this lock should use a fair ordering policy
+     * @param fair {@code true} 如果此锁应使用公平排序策略
      */
     public ReentrantLock(boolean fair) {
         sync = fair ? new FairSync() : new NonfairSync();
     }
 
     /**
-     * Acquires the lock.
+     * 获取锁。
      *
-     * <p>Acquires the lock if it is not held by another thread and returns
-     * immediately, setting the lock hold count to one.
+     * <p>如果锁未被其他线程持有，则获取锁并立即返回，将锁持有计数设置为一。
      *
-     * <p>If the current thread already holds the lock then the hold
-     * count is incremented by one and the method returns immediately.
+     * <p>如果当前线程已经持有锁，则将锁持有计数加一，并立即返回。
      *
-     * <p>If the lock is held by another thread then the
-     * current thread becomes disabled for thread scheduling
-     * purposes and lies dormant until the lock has been acquired,
-     * at which time the lock hold count is set to one.
+     * <p>如果锁被其他线程持有，则当前线程会在线程调度中被禁用，并处于休眠状态，直到锁被获取，此时锁持有计数被设置为一。
      */
     public void lock() {
         sync.lock();
     }
 
     /**
-     * Acquires the lock unless the current thread is
-     * {@linkplain Thread#interrupt interrupted}.
+     * 获取锁，除非当前线程是{@linkplain Thread#interrupt 被中断的}。
      *
-     * <p>Acquires the lock if it is not held by another thread and returns
-     * immediately, setting the lock hold count to one.
+     * <p>如果锁未被其他线程持有，则获取锁并立即返回，将锁持有计数设置为一。
      *
-     * <p>If the current thread already holds this lock then the hold count
-     * is incremented by one and the method returns immediately.
+     * <p>如果当前线程已经持有锁，则将锁持有计数加一，并立即返回。
      *
-     * <p>If the lock is held by another thread then the
-     * current thread becomes disabled for thread scheduling
-     * purposes and lies dormant until one of two things happens:
+     * <p>如果锁被其他线程持有，则当前线程会在线程调度中被禁用，并处于休眠状态，直到发生以下两种情况之一：
      *
      * <ul>
      *
-     * <li>The lock is acquired by the current thread; or
+     * <li>锁被当前线程获取；或
      *
-     * <li>Some other thread {@linkplain Thread#interrupt interrupts} the
-     * current thread.
+     * <li>其他线程{@linkplain Thread#interrupt 中断}当前线程。
      *
      * </ul>
      *
-     * <p>If the lock is acquired by the current thread then the lock hold
-     * count is set to one.
+     * <p>如果锁被当前线程获取，则锁持有计数被设置为一。
      *
-     * <p>If the current thread:
+     * <p>如果当前线程：
      *
      * <ul>
      *
-     * <li>has its interrupted status set on entry to this method; or
+     * <li>在进入此方法时已设置了中断状态；或
      *
-     * <li>is {@linkplain Thread#interrupt interrupted} while acquiring
-     * the lock,
+     * <li>在获取锁时{@linkplain Thread#interrupt 被中断}，
      *
      * </ul>
      *
-     * then {@link InterruptedException} is thrown and the current thread's
-     * interrupted status is cleared.
+     * 则抛出{@link InterruptedException}，并清除当前线程的中断状态。
      *
-     * <p>In this implementation, as this method is an explicit
-     * interruption point, preference is given to responding to the
-     * interrupt over normal or reentrant acquisition of the lock.
+     * <p>在此实现中，由于此方法是显式的中断点，优先响应中断，而非正常或重入式地获取锁。
      *
-     * @throws InterruptedException if the current thread is interrupted
+     * @throws InterruptedException 如果当前线程被中断
      */
     public void lockInterruptibly() throws InterruptedException {
         sync.acquireInterruptibly(1);
     }
 
     /**
-     * Acquires the lock only if it is not held by another thread at the time
-     * of invocation.
+     * 仅当在调用时该锁未被另一线程持有的情况下获取该锁。
      *
-     * <p>Acquires the lock if it is not held by another thread and
-     * returns immediately with the value {@code true}, setting the
-     * lock hold count to one. Even when this lock has been set to use a
-     * fair ordering policy, a call to {@code tryLock()} <em>will</em>
-     * immediately acquire the lock if it is available, whether or not
-     * other threads are currently waiting for the lock.
-     * This &quot;barging&quot; behavior can be useful in certain
-     * circumstances, even though it breaks fairness. If you want to honor
-     * the fairness setting for this lock, then use
-     * {@link #tryLock(long, TimeUnit) tryLock(0, TimeUnit.SECONDS) }
-     * which is almost equivalent (it also detects interruption).
+     * <p>如果该锁未被另一线程持有，则获取该锁并立即返回值{@code true}，将锁持有计数设置为一。
+     * 即使该锁已被设置为使用公平排序策略，对{@code tryLock()}的调用<em>仍将</em>在锁可用时立即获取锁，无论是否有其他线程当前正在等待该锁。
+     * 这种"闯入"行为在某些情况下可能很有用，尽管它破坏了公平性。
+     * 如果你想遵守此锁的公平性设置，那么使用{@link #tryLock(long, TimeUnit) tryLock(0, TimeUnit.SECONDS)}，它几乎等效（它还能检测中断）。
      *
-     * <p>If the current thread already holds this lock then the hold
-     * count is incremented by one and the method returns {@code true}.
+     * <p>如果当前线程已经持有此锁，则持有计数将加一，并且该方法返回{@code true}。
      *
-     * <p>If the lock is held by another thread then this method will return
-     * immediately with the value {@code false}.
+     * <p>如果该锁被另一个线程持有，则此方法将立即返回值{@code false}。
      *
-     * @return {@code true} if the lock was free and was acquired by the
-     *         current thread, or the lock was already held by the current
-     *         thread; and {@code false} otherwise
+     * @return {@code true} 如果该锁是空闲的并被当前线程获取，或者该锁已经被当前线程持有；否则{@code false}
      */
     public boolean tryLock() {
         return sync.nonfairTryAcquire(1);
     }
 
     /**
-     * Acquires the lock if it is not held by another thread within the given
-     * waiting time and the current thread has not been
-     * {@linkplain Thread#interrupt interrupted}.
+     * 如果锁未被另一线程持有且当前线程未被{@linkplain Thread#interrupt 中断}，则在给定的等待时间内获取锁。
      *
-     * <p>Acquires the lock if it is not held by another thread and returns
-     * immediately with the value {@code true}, setting the lock hold count
-     * to one. If this lock has been set to use a fair ordering policy then
-     * an available lock <em>will not</em> be acquired if any other threads
-     * are waiting for the lock. This is in contrast to the {@link #tryLock()}
-     * method. If you want a timed {@code tryLock} that does permit barging on
-     * a fair lock then combine the timed and un-timed forms together:
+     * <p>如果锁未被另一线程持有，则获取锁并立即返回值 {@code true}，将锁持有计数设置为一。
+     * 如果此锁被设置为使用公平排序策略，则当有其他线程正在等待锁时，即使锁可用也<em>不会</em>被获取。
+     * 这与 {@link #tryLock()} 方法形成对比。
+     * 如果你想要一个允许在公平锁上"闯入"的带超时的 {@code tryLock}，可以将带超时和不带超时的形式结合起来：
      *
      *  <pre> {@code
      * if (lock.tryLock() ||
@@ -384,58 +335,43 @@ public class ReentrantLock implements Lock, java.io.Serializable {
      *   ...
      * }}</pre>
      *
-     * <p>If the current thread
-     * already holds this lock then the hold count is incremented by one and
-     * the method returns {@code true}.
+     * <p>如果当前线程已经持有此锁，则持有计数加一并返回 {@code true}。
      *
-     * <p>If the lock is held by another thread then the
-     * current thread becomes disabled for thread scheduling
-     * purposes and lies dormant until one of three things happens:
+     * <p>如果锁被另一线程持有，则当前线程在线程调度中被禁用并处于休眠状态，直到发生以下三种情况之一：
      *
      * <ul>
      *
-     * <li>The lock is acquired by the current thread; or
+     * <li>锁被当前线程获取；或
      *
-     * <li>Some other thread {@linkplain Thread#interrupt interrupts}
-     * the current thread; or
+     * <li>其他线程 {@linkplain Thread#interrupt 中断}当前线程；或
      *
-     * <li>The specified waiting time elapses
+     * <li>指定的等待时间已过
      *
      * </ul>
      *
-     * <p>If the lock is acquired then the value {@code true} is returned and
-     * the lock hold count is set to one.
+     * <p>如果获取了锁，则返回值 {@code true}，且锁持有计数被设置为一。
      *
-     * <p>If the current thread:
+     * <p>如果当前线程：
      *
      * <ul>
      *
-     * <li>has its interrupted status set on entry to this method; or
+     * <li>在进入此方法时已设置了中断状态；或
      *
-     * <li>is {@linkplain Thread#interrupt interrupted} while
-     * acquiring the lock,
+     * <li>在获取锁时 {@linkplain Thread#interrupt 被中断}，
      *
      * </ul>
-     * then {@link InterruptedException} is thrown and the current thread's
-     * interrupted status is cleared.
+     * 则抛出 {@link InterruptedException}，并清除当前线程的中断状态。
      *
-     * <p>If the specified waiting time elapses then the value {@code false}
-     * is returned.  If the time is less than or equal to zero, the method
-     * will not wait at all.
+     * <p>如果指定的等待时间已过，则返回值 {@code false}。
+     * 如果时间小于或等于零，则该方法根本不会等待。
      *
-     * <p>In this implementation, as this method is an explicit
-     * interruption point, preference is given to responding to the
-     * interrupt over normal or reentrant acquisition of the lock, and
-     * over reporting the elapse of the waiting time.
+     * <p>在此实现中，由于此方法是显式的中断点，优先响应中断，而非正常或重入式地获取锁，且优先于报告等待时间已过。
      *
-     * @param timeout the time to wait for the lock
-     * @param unit the time unit of the timeout argument
-     * @return {@code true} if the lock was free and was acquired by the
-     *         current thread, or the lock was already held by the current
-     *         thread; and {@code false} if the waiting time elapsed before
-     *         the lock could be acquired
-     * @throws InterruptedException if the current thread is interrupted
-     * @throws NullPointerException if the time unit is null
+     * @param timeout 等待锁的时间
+     * @param unit timeout 参数的时间单位
+     * @return {@code true} 如果锁是空闲的并被当前线程获取，或者锁已经被当前线程持有；{@code false} 如果在能够获取锁之前等待时间已过
+     * @throws InterruptedException 如果当前线程被中断
+     * @throws NullPointerException 如果时间单位为空
      */
     public boolean tryLock(long timeout, TimeUnit unit)
             throws InterruptedException {
@@ -443,73 +379,54 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Attempts to release this lock.
+     * 尝试释放此锁。
      *
-     * <p>If the current thread is the holder of this lock then the hold
-     * count is decremented.  If the hold count is now zero then the lock
-     * is released.  If the current thread is not the holder of this
-     * lock then {@link IllegalMonitorStateException} is thrown.
+     * <p>如果当前线程是此锁的持有者，则持有计数会递减。如果持有计数现在为零，则锁会被释放。
+     * 如果当前线程不是此锁的持有者，则会抛出{@link IllegalMonitorStateException}异常。
      *
-     * @throws IllegalMonitorStateException if the current thread does not
-     *         hold this lock
+     * @throws IllegalMonitorStateException 如果当前线程未持有此锁
      */
     public void unlock() {
         sync.release(1);
     }
 
     /**
-     * Returns a {@link Condition} instance for use with this
-     * {@link Lock} instance.
+     * 返回用于此 {@link Lock} 实例的 {@link Condition} 实例。
      *
-     * <p>The returned {@link Condition} instance supports the same
-     * usages as do the {@link Object} monitor methods ({@link
-     * Object#wait() wait}, {@link Object#notify notify}, and {@link
-     * Object#notifyAll notifyAll}) when used with the built-in
-     * monitor lock.
+     * <p>返回的 {@link Condition} 实例支持与 {@link Object} 监视器方法
+     * ({@link Object#wait() wait}, {@link Object#notify notify}, 和 {@link Object#notifyAll notifyAll})
+     * 与内置监视器锁一起使用时相同的用法。
      *
      * <ul>
      *
-     * <li>If this lock is not held when any of the {@link Condition}
-     * {@linkplain Condition#await() waiting} or {@linkplain
-     * Condition#signal signalling} methods are called, then an {@link
-     * IllegalMonitorStateException} is thrown.
+     * <li>如果在调用任何 {@link Condition} 的 {@linkplain Condition#await() 等待}或 {@linkplain Condition#signal 通知} 方法时，
+     * 此锁未被持有，则会抛出{@link IllegalMonitorStateException}。
      *
-     * <li>When the condition {@linkplain Condition#await() waiting}
-     * methods are called the lock is released and, before they
-     * return, the lock is reacquired and the lock hold count restored
-     * to what it was when the method was called.
+     * <li>当调用条件的 {@linkplain Condition#await() 等待} 方法时，锁被释放，
+     * 而在它们返回之前，锁被重新获取并且锁持有计数被恢复为调用该方法时的值。
      *
-     * <li>If a thread is {@linkplain Thread#interrupt interrupted}
-     * while waiting then the wait will terminate, an {@link
-     * InterruptedException} will be thrown, and the thread's
-     * interrupted status will be cleared.
+     * <li>如果线程在等待时被 {@linkplain Thread#interrupt 中断}，
+     * 则等待将终止，抛出 {@link InterruptedException}，并且线程的中断状态将被清除。
      *
-     * <li> Waiting threads are signalled in FIFO order.
+     * <li>等待线程按照 FIFO 顺序接收信号通知。
      *
-     * <li>The ordering of lock reacquisition for threads returning
-     * from waiting methods is the same as for threads initially
-     * acquiring the lock, which is in the default case not specified,
-     * but for <em>fair</em> locks favors those threads that have been
-     * waiting the longest.
+     * <li>线程从等待方法返回时重新获取锁的顺序与线程最初获取锁的顺序相同，
+     * 在默认情况下没有指定，但对于<em>公平</em>锁，会优先考虑等待时间最长的线程。
      *
      * </ul>
      *
-     * @return the Condition object
+     * @return Condition 对象
      */
     public Condition newCondition() {
         return sync.newCondition();
     }
 
     /**
-     * Queries the number of holds on this lock by the current thread.
+     * 查询当前线程对此锁的持有次数。
      *
-     * <p>A thread has a hold on a lock for each lock action that is not
-     * matched by an unlock action.
+     * <p>线程对锁的每次锁定操作（未配对解锁操作）都算作一次持有。
      *
-     * <p>The hold count information is typically only used for testing and
-     * debugging purposes. For example, if a certain section of code should
-     * not be entered with the lock already held then we can assert that
-     * fact:
+     * <p>持有计数信息通常仅用于测试和调试目的。例如，如果某段代码在已持有锁的情况下不应该被进入，我们可以断言这一事实：
      *
      *  <pre> {@code
      * class X {
@@ -519,27 +436,24 @@ public class ReentrantLock implements Lock, java.io.Serializable {
      *     assert lock.getHoldCount() == 0;
      *     lock.lock();
      *     try {
-     *       // ... method body
+     *       // ... 方法体
      *     } finally {
      *       lock.unlock();
      *     }
      *   }
      * }}</pre>
      *
-     * @return the number of holds on this lock by the current thread,
-     *         or zero if this lock is not held by the current thread
+     * @return 当前线程对此锁的持有次数，如果当前线程未持有此锁，则为零
      */
     public int getHoldCount() {
         return sync.getHoldCount();
     }
 
     /**
-     * Queries if this lock is held by the current thread.
+     * 查询当前线程是否持有此锁。
      *
-     * <p>Analogous to the {@link Thread#holdsLock(Object)} method for
-     * built-in monitor locks, this method is typically used for
-     * debugging and testing. For example, a method that should only be
-     * called while a lock is held can assert that this is the case:
+     * <p>类似于内置监视器锁的 {@link Thread#holdsLock(Object)} 方法，此方法通常用于调试和测试。
+     * 例如，对于一个应该只在持有锁的情况下才能调用的方法，可以断言这一点：
      *
      *  <pre> {@code
      * class X {
@@ -548,12 +462,11 @@ public class ReentrantLock implements Lock, java.io.Serializable {
      *
      *   public void m() {
      *       assert lock.isHeldByCurrentThread();
-     *       // ... method body
+     *       // ... 方法体
      *   }
      * }}</pre>
      *
-     * <p>It can also be used to ensure that a reentrant lock is used
-     * in a non-reentrant manner, for example:
+     * <p>它也可以用来确保可重入锁以非重入方式使用，例如：
      *
      *  <pre> {@code
      * class X {
@@ -564,130 +477,106 @@ public class ReentrantLock implements Lock, java.io.Serializable {
      *       assert !lock.isHeldByCurrentThread();
      *       lock.lock();
      *       try {
-     *           // ... method body
+     *           // ... 方法体
      *       } finally {
      *           lock.unlock();
      *       }
      *   }
      * }}</pre>
      *
-     * @return {@code true} if current thread holds this lock and
-     *         {@code false} otherwise
+     * @return 如果当前线程持有此锁则返回 {@code true}，否则返回 {@code false}
      */
     public boolean isHeldByCurrentThread() {
         return sync.isHeldExclusively();
     }
 
     /**
-     * Queries if this lock is held by any thread. This method is
-     * designed for use in monitoring of the system state,
-     * not for synchronization control.
+     * 查询此锁是否被任何线程持有。此方法设计用于监控系统状态，而不是用于同步控制。
      *
-     * @return {@code true} if any thread holds this lock and
-     *         {@code false} otherwise
+     * @return 如果任何线程持有此锁则返回 {@code true}，否则返回 {@code false}
      */
     public boolean isLocked() {
         return sync.isLocked();
     }
 
     /**
-     * Returns {@code true} if this lock has fairness set true.
+     * 如果此锁的公平性设置为 true，则返回 {@code true}。
      *
-     * @return {@code true} if this lock has fairness set true
+     * @return 如果此锁的公平性设置为 true，则返回 {@code true}
      */
     public final boolean isFair() {
         return sync instanceof FairSync;
     }
 
     /**
-     * Returns the thread that currently owns this lock, or
-     * {@code null} if not owned. When this method is called by a
-     * thread that is not the owner, the return value reflects a
-     * best-effort approximation of current lock status. For example,
-     * the owner may be momentarily {@code null} even if there are
-     * threads trying to acquire the lock but have not yet done so.
-     * This method is designed to facilitate construction of
-     * subclasses that provide more extensive lock monitoring
-     * facilities.
+     * 返回当前拥有此锁的线程，如果没有线程拥有则返回{@code null}。
+     * 当此方法由一个不是锁拥有者的线程调用时，返回值反映了当前锁状态的尽力而为近似。
+     * 例如，即使有线程正在尝试获取锁但尚未成功，拥有者可能暂时为{@code null}。
+     * 此方法设计用于帮助构造提供更广泛的锁监控功能的子类。
      *
-     * @return the owner, or {@code null} if not owned
+     * @return 锁的拥有者，如果没有被拥有则返回 {@code null}
      */
     protected Thread getOwner() {
         return sync.getOwner();
     }
 
     /**
-     * Queries whether any threads are waiting to acquire this lock. Note that
-     * because cancellations may occur at any time, a {@code true}
-     * return does not guarantee that any other thread will ever
-     * acquire this lock.  This method is designed primarily for use in
-     * monitoring of the system state.
+     * 查询是否有线程正在等待获取此锁。
+     * 注意，由于取消操作可能随时发生，返回 {@code true}并不保证任何其他线程将来一定会获取到此锁。
+     * 此方法主要设计用于监控系统状态。
      *
-     * @return {@code true} if there may be other threads waiting to
-     *         acquire the lock
+     * @return {@code true} 如果可能有其他线程正在等待获取锁
      */
     public final boolean hasQueuedThreads() {
         return sync.hasQueuedThreads();
     }
 
     /**
-     * Queries whether the given thread is waiting to acquire this
-     * lock. Note that because cancellations may occur at any time, a
-     * {@code true} return does not guarantee that this thread
-     * will ever acquire this lock.  This method is designed primarily for use
-     * in monitoring of the system state.
+     * 查询给定线程是否正在等待获取此锁。
+     * 注意，由于取消操作可能随时发生，返回 {@code true}并不保证这个线程将来一定会获取到此锁。
+     * 此方法主要设计用于监控系统状态。
      *
-     * @param thread the thread
-     * @return {@code true} if the given thread is queued waiting for this lock
-     * @throws NullPointerException if the thread is null
+     * @param thread 线程
+     * @return {@code true} 如果给定线程正在队列中等待此锁
+     * @throws NullPointerException 如果线程为空
      */
     public final boolean hasQueuedThread(Thread thread) {
         return sync.isQueued(thread);
     }
 
     /**
-     * Returns an estimate of the number of threads waiting to
-     * acquire this lock.  The value is only an estimate because the number of
-     * threads may change dynamically while this method traverses
-     * internal data structures.  This method is designed for use in
-     * monitoring of the system state, not for synchronization
-     * control.
+     * 返回等待获取此锁的线程数的估计值。
+     * 该值只是一个估计，因为在此方法遍历内部数据结构时线程数可能会动态变化。
+     * 此方法设计用于监控系统状态，而不是用于同步控制。
      *
-     * @return the estimated number of threads waiting for this lock
+     * @return 等待此锁的线程估计数量
      */
     public final int getQueueLength() {
         return sync.getQueueLength();
     }
 
     /**
-     * Returns a collection containing threads that may be waiting to
-     * acquire this lock.  Because the actual set of threads may change
-     * dynamically while constructing this result, the returned
-     * collection is only a best-effort estimate.  The elements of the
-     * returned collection are in no particular order.  This method is
-     * designed to facilitate construction of subclasses that provide
-     * more extensive monitoring facilities.
+     * 返回一个包含可能正在等待获取此锁的线程的集合。
+     * 由于在构造此结果时实际的线程集合可能会动态变化，返回的集合只是一个尽力而为的估计。
+     * 返回集合中的元素没有特定的顺序。
+     * 此方法设计用于帮助构造提供更广泛的监控功能的子类。
      *
-     * @return the collection of threads
+     * @return 线程的集合
      */
     protected Collection<Thread> getQueuedThreads() {
         return sync.getQueuedThreads();
     }
 
     /**
-     * Queries whether any threads are waiting on the given condition
-     * associated with this lock. Note that because timeouts and
-     * interrupts may occur at any time, a {@code true} return does
-     * not guarantee that a future {@code signal} will awaken any
-     * threads.  This method is designed primarily for use in
-     * monitoring of the system state.
+     * 查询是否有任何线程正在等待与此锁关联的给定条件。
+     * 注意，由于超时和中断可能随时发生，返回 {@code true}并不能保证未来的 {@code signal} 调用会唤醒任何线程。
+     * 此方法主要设计用于监控系统状态。
      *
-     * @param condition the condition
-     * @return {@code true} if there are any waiting threads
-     * @throws IllegalMonitorStateException if this lock is not held
-     * @throws IllegalArgumentException if the given condition is
-     *         not associated with this lock
-     * @throws NullPointerException if the condition is null
+     * @param condition 条件对象
+     * @return {@code true} 如果有任何等待线程
+     * @throws IllegalMonitorStateException 如果当前线程未持有此锁
+     * @throws IllegalArgumentException 如果给定的条件与此锁不关联
+     * @throws NullPointerException 如果条件为空
      */
     public boolean hasWaiters(Condition condition) {
         if (condition == null)
@@ -698,19 +587,15 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Returns an estimate of the number of threads waiting on the
-     * given condition associated with this lock. Note that because
-     * timeouts and interrupts may occur at any time, the estimate
-     * serves only as an upper bound on the actual number of waiters.
-     * This method is designed for use in monitoring of the system
-     * state, not for synchronization control.
+     * 返回与此锁关联的给定条件上等待的线程数量的估计值。
+     * 注意，由于超时和中断可能随时发生，此估计值仅作为实际等待者数量的上限。
+     * 此方法设计用于监控系统状态，而不是用于同步控制。
      *
-     * @param condition the condition
-     * @return the estimated number of waiting threads
-     * @throws IllegalMonitorStateException if this lock is not held
-     * @throws IllegalArgumentException if the given condition is
-     *         not associated with this lock
-     * @throws NullPointerException if the condition is null
+     * @param condition 条件对象
+     * @return 估计的等待线程数
+     * @throws IllegalMonitorStateException 如果当前线程未持有此锁
+     * @throws IllegalArgumentException 如果给定的条件与此锁不关联
+     * @throws NullPointerException 如果条件为空
      */
     public int getWaitQueueLength(Condition condition) {
         if (condition == null)
@@ -721,21 +606,15 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Returns a collection containing those threads that may be
-     * waiting on the given condition associated with this lock.
-     * Because the actual set of threads may change dynamically while
-     * constructing this result, the returned collection is only a
-     * best-effort estimate. The elements of the returned collection
-     * are in no particular order.  This method is designed to
-     * facilitate construction of subclasses that provide more
-     * extensive condition monitoring facilities.
+     * 返回一个包含那些可能正在等待与此锁关联的给定条件的线程的集合。
+     * 由于在构造此结果时实际的线程集合可能会动态变化，返回的集合只是一个尽力而为的估计。
+     * 返回集合中的元素没有特定的顺序。此方法设计用于帮助构造提供更广泛的条件监控功能的子类。
      *
-     * @param condition the condition
-     * @return the collection of threads
-     * @throws IllegalMonitorStateException if this lock is not held
-     * @throws IllegalArgumentException if the given condition is
-     *         not associated with this lock
-     * @throws NullPointerException if the condition is null
+     * @param condition 条件对象
+     * @return 线程的集合
+     * @throws IllegalMonitorStateException 如果当前线程未持有此锁
+     * @throws IllegalArgumentException 如果给定的条件与此锁不关联
+     * @throws NullPointerException 如果条件为空
      */
     protected Collection<Thread> getWaitingThreads(Condition condition) {
         if (condition == null)
@@ -746,12 +625,10 @@ public class ReentrantLock implements Lock, java.io.Serializable {
     }
 
     /**
-     * Returns a string identifying this lock, as well as its lock state.
-     * The state, in brackets, includes either the String {@code "Unlocked"}
-     * or the String {@code "Locked by"} followed by the
-     * {@linkplain Thread#getName name} of the owning thread.
+     * 返回标识此锁以及其锁状态的字符串。
+     * 状态信息在方括号中，包括字符串 {@code "Unlocked"}或者字符串 {@code "Locked by"} 后跟持有锁的线程的 {@linkplain Thread#getName 名称}。
      *
-     * @return a string identifying this lock, as well as its lock state
+     * @return 标识此锁以及其锁状态的字符串
      */
     public String toString() {
         Thread o = sync.getOwner();

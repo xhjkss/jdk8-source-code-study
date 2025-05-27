@@ -110,12 +110,15 @@ public class ReentrantLock implements Lock, java.io.Serializable {
         final boolean nonfairTryAcquire(int acquires) {
             final Thread current = Thread.currentThread();
             int c = getState();
+            // 如果还没有获得锁
             if (c == 0) {
+                // 尝试用 cas 获得, 这里体现了非公平性: 不去检查 AQS 队列
                 if (compareAndSetState(0, acquires)) {
                     setExclusiveOwnerThread(current);
                     return true;
                 }
             }
+            // 如果已经获得了锁, 线程还是当前线程, 表示发生了锁重入
             else if (current == getExclusiveOwnerThread()) {
                 int nextc = c + acquires;
                 if (nextc < 0) // overflow
@@ -123,6 +126,7 @@ public class ReentrantLock implements Lock, java.io.Serializable {
                 setState(nextc);
                 return true;
             }
+            // 获取失败, 回到调用处
             return false;
         }
 
@@ -144,8 +148,7 @@ public class ReentrantLock implements Lock, java.io.Serializable {
         }
 
         protected final boolean isHeldExclusively() {
-            // While we must in general read state before owner,
-            // we don't need to do so to check if current thread is owner
+            // 虽然通常我们必须在读取owner之前先读取state，但检查当前线程是否为owner时不需要这样做
             return getExclusiveOwnerThread() == Thread.currentThread();
         }
 
@@ -153,7 +156,7 @@ public class ReentrantLock implements Lock, java.io.Serializable {
             return new ConditionObject();
         }
 
-        // Methods relayed from outer class
+        // 从外部类中转发的方法
 
         final Thread getOwner() {
             return getState() == 0 ? null : getExclusiveOwnerThread();
@@ -173,7 +176,7 @@ public class ReentrantLock implements Lock, java.io.Serializable {
         private void readObject(java.io.ObjectInputStream s)
             throws java.io.IOException, ClassNotFoundException {
             s.defaultReadObject();
-            setState(0); // reset to unlocked state
+            setState(0); // 重置为未锁定状态
         }
     }
 
@@ -187,12 +190,15 @@ public class ReentrantLock implements Lock, java.io.Serializable {
          * 执行锁定。尝试立即抢占，如果失败则回退到普通的获取方式。
          */
         final void lock() {
+            // 首先用 cas 尝试（仅尝试一次）将 state 从 0 改为 1, 如果成功表示获得了独占锁
             if (compareAndSetState(0, 1))
                 setExclusiveOwnerThread(Thread.currentThread());
             else
+                // 如果尝试失败，进入acquire方法，可能会再次自旋尝试获取锁，如果失败则进入AQS同步队列
                 acquire(1);
         }
 
+        // 重写AQS默认暴露的tryAcquire方法
         protected final boolean tryAcquire(int acquires) {
             return nonfairTryAcquire(acquires);
         }

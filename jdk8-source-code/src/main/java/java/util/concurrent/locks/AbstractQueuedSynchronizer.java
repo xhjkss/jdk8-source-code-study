@@ -322,6 +322,7 @@ public abstract class AbstractQueuedSynchronizer
          * 此外，当前驱节点被取消时，我们会短路寻找一个未被取消的前驱，这样的前驱节点总是存在，因为头节点永远不会被取消：
          * 一个节点只有在成功获取同步状态后才会成为头节点。
          * 一个被取消的线程永远不会成功获取同步状态，并且一个线程只会取消自己，不会取消其他节点。
+         * TODO:同步队列节点使用的属性
          */
         volatile Node prev;
 
@@ -331,6 +332,7 @@ public abstract class AbstractQueuedSynchronizer
          * enq操作直到完成附加操作后才会分配前驱节点的next字段，因此看到null的next字段并不一定意味着该节点位于队列末尾。
          * 然而，如果一个next字段看起来为null，我们可以从尾部开始扫描prev链接以进行二次确认。
          * 被取消节点的next字段会被设置为指向节点自身而不是null，这样可以使isOnSyncQueue方法更容易实现。
+         * TODO:同步队列节点使用的属性
          */
         volatile Node next;
 
@@ -344,6 +346,7 @@ public abstract class AbstractQueuedSynchronizer
          * 因为条件队列只有在持有独占模式时才被访问，所以我们只需要一个简单的链表队列来保存节点，直到它们等待条件。
          * 之后，它们会被转移到队列中以重新获取锁。
          * 并且因为条件只能是独占的，我们通过使用特殊值来指示共享模式，从而节省一个字段。
+         * TODO:条件队列(等待队列)节点使用的属性
          */
         Node nextWaiter;
 
@@ -891,6 +894,11 @@ public abstract class AbstractQueuedSynchronizer
                 }
                 if (shouldParkAfterFailedAcquire(p, node) &&
                     parkAndCheckInterrupt())
+                    /**
+                     * TODO:
+                     *  与{@link #acquireQueued}方法的区别就在此处。
+                     *  如果当前线程被在 park 过程中，被其他线程 interrupt 中断后，当前线程就会被唤醒进入该代码块，并抛出InterruptedException异常
+                     */
                     throw new InterruptedException();
             }
         } finally {
@@ -1166,6 +1174,10 @@ public abstract class AbstractQueuedSynchronizer
      * 否则线程被排队，可能反复阻塞和解除阻塞，不断调用{@link #tryAcquire}直到成功或线程被中断。
      * 此方法可用于实现方法{@link Lock#lockInterruptibly}。
      *
+     * TODO:方法对比如下，
+     *  该方法{@link #acquireInterruptibly}                    <-------------->           {@link #acquire}方法
+     *  该方法内部所调用的{@link #doAcquireInterruptibly}        <-------------->           {@link #acquireQueued}方法
+     *
      * @param arg 获取参数。此值被传递给{@link #tryAcquire}但在其他方面未被解释，可以表示任何您想要的内容。
      * @throws InterruptedException 如果当前线程被中断
      */
@@ -1173,6 +1185,10 @@ public abstract class AbstractQueuedSynchronizer
             throws InterruptedException {
         if (Thread.interrupted())
             throw new InterruptedException();
+        /**
+         * 如果没有获得到锁，则可能会进入{@link #doAcquireInterruptibly}方法再次尝试获取锁，
+         * 如果获取锁失败，则会进入AQS的同步队列中，可能会被阻塞，
+         */
         if (!tryAcquire(arg))
             doAcquireInterruptibly(arg);
     }
@@ -1536,18 +1552,50 @@ public abstract class AbstractQueuedSynchronizer
 
     /**
      * 如果一个节点（始终是最初放置在条件队列上的节点）现在正在同步队列上等待重新获取，则返回true。
+     *
+     * TODO:
+     *  1.AQS框架有一个同步队列，可能有多个条件队列(又称等待队列)
+     *  2.同步队列与条件队列的异同:
+     *      2.1 同步队列是一个双向链表，条件队列是一个单向链表，但是两者都使用的是同一类型的节点{@link Node}
+     *      2.2 同步队列节点使用了prev和next指针，条件队列节点只使用了nextWaiter指针
+     *  3.一句话总结，判断当前线程节点是否在AQS中的同步队列中
      * @param node 节点
      * @return 如果正在重新获取则返回true
      */
     final boolean isOnSyncQueue(Node node) {
+        /**
+         * TODO:
+         *  条件1: node.waitStatus == Node.CONDITION，表示该节点在条件队列中，而不是在同步队列中
+         *  条件2: node.prev == null
+         *      在同步队列中:
+         *          节点入队操作是先设置入队节点的prev指针，在并发检查过程中，可能会出现前一个尾节点的next == null的情况，这是因为节点入队操作不是原子操作导致的
+         *          如果node.prev == null，表示该节点没有进行入队操作，没有在同步队列中
+         *      在条件队列中:
+         *          条件队列是单向链表，节点没有使用prev，和next指针，只使用了nextWaiter指针，所以node.prev == null && node.next == null 是正常的情况
+         *      综上所述，如果node.prev == null，说明该节点不在同步队列中
+         */
         if (node.waitStatus == Node.CONDITION || node.prev == null)
             return false;
-        if (node.next != null) // If has successor, it must be on queue
+
+        /**
+         * TODO:
+         *  执行到这里的前置条件：
+         *      1.node.waitStatus != Node.CONDITION，由于同步队列和条件队列的节点状态都有可能是Node.CANCELLED状态，这里感觉说明不了什么
+         *      2.node.prev != null，说明该节点不可能在条件队列中，所以该节点"应该"属于同步队列
+         *          2.1 由于节点入队操作不是原子操作，入队时先设置入队节点的prev指针，使用CAS更新尾节点成功，然后再设置next指针
+         *          2.2 所以如果node.prev != null，可能的情况如下：
+         *              2.2.1 该节点已经在同步队列中
+         *              2.2.2 该节点正在进行入队操作，还未完全入队成功，还未在同步队列中，prev指针已经被设置了，但还未设置next指针
+         *  该if语句条件:
+         *      node.next != null，对应于同步队列节点入队成功的情况。
+         *      根据对前置条件的分析可知，如果该节点入队成功，node.next != null，说明该节点在同步队列中
+         */
+        if (node.next != null)
             return true;
-        /*
-         * node.prev 可以是非空的，但可能还未在队列上，因为将其放置在队列上的 CAS 操作可能失败。
-         * 所以我们必须从尾部遍历以确保它确实已经进入队列。
-         * 在调用此方法时，它通常会靠近尾部，并且除非 CAS 失败（这种情况不太可能），它应该就在那里，所以我们几乎不需要遍历很多节点。
+        /**
+         * TODO:
+         *  执行到这里时，说明当前节点正在进行同步队列的入队操作，但还未完全入队成功。
+         *  在并发条件下，节点入队可能成功，也可能失败，所以需要从尾部向前遍历同步队列，判断当前节点是否在同步队列中。
          */
         return findNodeFromTail(node);
     }
@@ -1575,18 +1623,35 @@ public abstract class AbstractQueuedSynchronizer
      * @return 如果成功转移则返回true（否则表示节点在发出信号前已被取消）
      */
     final boolean transferForSignal(Node node) {
-        /*
-         * 如果无法更改waitStatus，则该节点已被取消。
+        /**
+         * TODO:
+         *  该方法需要结合线程的唤醒情况来分析，线程被唤醒后可能根据唤醒原因执行不同操作，详见{@link ConditionObject#await()}方法，线程被唤醒的情况如下:
+         *      1.当前线程被其他线程调用signal或signalAll方法单纯唤醒，属于正常情况
+         *      2.当前线程被其他线程直接调用unpark方法唤醒，属于非正常情况
+         *      3.当前线程被其他线程直接调用interrupt方法中断唤醒，属于非正常情况
+         *  根据该if语句块的CAS操作成功与否，可能情况如下:
+         *      1.CAS成功，说明节点对应线程未被唤醒，且当前线程在条件队列中，waitStatus为Node.CONDITION状态，正在被当前线程调用signal方法唤醒
+         *      2.CAS失败，说明节点对应线程已经被唤醒，发生于signal方法之前，具体情况如下:
+         *          2.1 补充解释:因为signal方法同一时刻只有一个线程执行，且signal一定会调用当前方法，最终成功转移节点到同步队列中，所以CAS失败不可能是其他线程调用signal方法导致的
+         *          2.2 节点对应线程已经被唤醒，对应线程执行了相关操作，改变了自身节点状态
+         *              由于节点线程已经被唤醒，其正在执行其对应处理逻辑，不必当前线程再进行处理，直接返回false
          */
         if (!compareAndSetWaitStatus(node, Node.CONDITION, 0))
             return false;
 
-        /*
-         * 拼接到队列中并尝试设置前驱节点的waitStatus以表明线程（可能）正在等待。
-         * 如果已取消或尝试设置waitStatus失败，则唤醒线程以重新同步（在这种情况下，waitStatus可能会暂时且无害地出现错误）。
+        /**
+         * TODO:
+         *  执行到这里时，说明节点对应线程正在被当前线程调用signal方法进行唤醒，并这里使用enq方法将节点转移到同步队列中。
+         *  {@link #enq}方法会将节点入队到同步队列中，并返回前驱节点，这里记录前驱节点的状态，根据前驱节点状态进行后续处理。
          */
         Node p = enq(node);
         int ws = p.waitStatus;
+        /**
+         * TODO:
+         *  条件1: ws > 0，说明前驱节点是被取消状态，直接唤醒节点对应线程
+         *  条件2: !compareAndSetWaitStatus(p, ws, Node.SIGNAL)CAS操作失败，说明前驱节点状态已经被其他线程修改了
+         *        可能是前驱节点对应线程被唤醒，也可能是前驱节点对应线程被取消了，这里直接唤醒节点对应线程
+         */
         if (ws > 0 || !compareAndSetWaitStatus(p, ws, Node.SIGNAL))
             LockSupport.unpark(node.thread);
         return true;
@@ -1596,17 +1661,37 @@ public abstract class AbstractQueuedSynchronizer
      * 在取消等待后，如有必要，将节点转移到同步队列。
      * 如果线程在被通知之前已经被取消，则返回true。
      *
+     * TODO:
+     *  一句话总结，判断当前线程是否在被signal方法唤醒之前被中断
+     *  1.如果当前线程在被signal方法唤醒之前被中断，返回true
+     *  2.如果当前线程在被signal方法唤醒之后被中断，返回false
+     *
      * @param node 节点
      * @return 如果在节点被通知之前已被取消则返回true
      */
     final boolean transferAfterCancelledWait(Node node) {
+        /**
+         * TODO:
+         *  执行这里时，说明当前线程已经被中断了，需要查明中断原因，并根据不同中断原因进行对应处理，根据中断在signal发生前后，中断原因主要有如下两种:
+         *      1.在其他线程调用signal或signalAll方法之前，其他线程直接调用interrupt方法中断当前线程，处理方式是抛出异常
+         *      2.在其他线程调用signal或signalAll方法之后，其他线程直接调用interrupt方法中断当前线程，处理方式是重新中断当前线程，设置中断标志位
+         *  该if语句分析:使用CAS操作更新节点状态，将节点状态从Node.CONDITION转为0
+         *      1.如果CAS操作成功，当前线程自己将节点状态从Node.CONDITION转为0，说明当前线程属于在signal方法之前被中断的，此时未被signal唤醒，属于被其他线程直接调用interrupt方法中断的情况，属于非正常情况，此时需要当前线程自己将节点转移到同步队列中
+         *      2.如果CAS操作失败，说明当前线程已经被signal方法唤醒了，然后被其他线程直接调用interrupt方法中断，此时不需要当前线程自己将节点转移到同步队列中，只需要自旋等待节点转移到同步队列中即可(该操作由调用signal方法的线程完成)。
+         *
+         */
         if (compareAndSetWaitStatus(node, Node.CONDITION, 0)) {
+            /**
+             * TODO:
+             *  1.{@link #enq(Node)}方法会将节点入队到同步队列中，操作的是节点的prev和next指针，而不会操作nextWaiter指针，所以节点既在条件队列中，又在同步队列中。
+             *  2.当调用{@link ConditionObject#unlinkCancelledWaiters()}方法时，节点会被从条件队列中移除，nextWaiter指针会被设置为null。
+             */
             enq(node);
             return true;
         }
-        /*
-         * 如果我们输给了signal()，那么我们不能继续进行直到它完成其enq()操作。
-         * 在未完成的转移过程中取消既罕见又是暂时的，所以只需自旋等待。
+        /**
+         * TODO:
+         *  执行到这里时，说明当前线程已经被signal方法唤醒了，然后被其他线程直接调用interrupt方法中断，此时不需要当前线程自己将节点转移到同步队列中，只需要自旋等待节点转移到同步队列中即可(该操作由调用signal方法的线程完成)。
          */
         while (!isOnSyncQueue(node))
             Thread.yield();
@@ -1616,20 +1701,29 @@ public abstract class AbstractQueuedSynchronizer
     /**
      * 使用当前状态值调用release方法；返回保存的状态。
      * 失败时取消节点并抛出异常。
+     *
+     * TODO:该方法与 {@link #acquireQueued}方法结构类似，都考虑了使用try，finally结构来处理异常情况，将节点的waitStatus设置为CANCELLED
      * @param node 此等待的条件节点
      * @return 之前的同步状态
      */
     final int fullyRelease(Node node) {
+        // 释放资源失败标识
         boolean failed = true;
         try {
+            // 获取重入次数
             int savedState = getState();
+            // 释放锁资源
             if (release(savedState)) {
+                // 更新释放资源失败标识
                 failed = false;
+                // 返回重入次数
                 return savedState;
             } else {
+                // 释放锁资源失败，抛出异常
                 throw new IllegalMonitorStateException();
             }
         } finally {
+            // TODO:释放锁资源失败，将当前节点状态设置为取消
             if (failed)
                 node.waitStatus = Node.CANCELLED;
         }
@@ -1707,6 +1801,12 @@ public abstract class AbstractQueuedSynchronizer
      * 此类的导出版本通常需要附带文档，描述依赖于相关{@code AbstractQueuedSynchronizer}的条件语义。
      *
      * <p>此类是可序列化的，但所有字段都是瞬态的，因此反序列化后的条件没有等待者。
+     *
+     * TODO:
+     *  对于Condition的相关方法说明:
+     *  1.当前线程需要获取到锁，才能使用Condition的相关方法
+     *  2.如果当前线程没有获取到锁，调用Condition的相关方法会抛出异常
+     *  3.Condition的相关方法实现没有考虑多线程并发问题，因为使用Condition的线程必须是获取到锁的线程，同一时刻只能有一个线程调用Condition的相关方法
      */
     public class ConditionObject implements Condition, java.io.Serializable {
         private static final long serialVersionUID = 1173984872572414699L;
@@ -1728,7 +1828,27 @@ public abstract class AbstractQueuedSynchronizer
          */
         private Node addConditionWaiter() {
             Node t = lastWaiter;
-            // If lastWaiter is cancelled, clean out.
+            /**
+             * 如果尾节点lastWaiter已经被取消，则从等待队列中移除
+             *
+             * TODO:
+             *  疑问1:unlinkCancelledWaiters方法是遍历整个条件队列，移除所有已取消的等待节点，为啥这里不直接调用unlinkCancelledWaiters方法，而只是判断最后一个节点lastWaiter是否被取消？
+             *  回答1:不直接调用unlinkCancelledWaiters()是出于性能考虑。在大多数正常使用场景中，节点不会处于取消状态，因此检查最后一个节点作为快速路径更加高效，避免了不必要的完整队列遍历。
+             *
+             * TODO:
+             *  疑问2:如果只判断lastWaiter状态是为了优化性能，避免每次都遍历整个条件队列，那么中间节点是否存在被取消的情况？如果存在中间节点被取消的情况，为了保持条件队列的正确性，应该及时移除这些被取消的节点，为啥不直接调用unlinkCancelledWaiters方法呢？
+             *  回答2:
+             *      这种设计是一种折中方案
+             *      1.性能优先：不在每次添加等待者时都清理整个队列
+             *      2.最终一致性：在关键操作如signal()和await()时，都会调用unlinkCancelledWaiters()确保队列一致性
+             *      3.队列中的被取消节点最终会在以下场景被清理:
+             *          3.1 当尾节点被发现已取消时
+             *          3.2 当signal()方法被调用时，不会显式调用unlinkCancelledWaiters()处理已取消节点，而是通过doSignal()方法处理条件队列中的取消节点
+             *          3.3 await()操作需要处理队列时
+             *
+             * TODO:
+             *  疑问3:条件队列中的节点状态是何时设置为取消状态的呢？
+             */
             if (t != null && t.waitStatus != Node.CONDITION) {
                 unlinkCancelledWaiters();
                 t = lastWaiter;
@@ -1749,9 +1869,21 @@ public abstract class AbstractQueuedSynchronizer
          */
         private void doSignal(Node first) {
             do {
+                /**
+                 * TODO:循环体对应代码块内容:
+                 *  1.将第一个节点从条件队列中移除，断开与条件队列的链接
+                 *  2.判断条件队列剩余节点状态，根据不同情况更新同步队列的状态
+                 */
                 if ( (firstWaiter = first.nextWaiter) == null)
                     lastWaiter = null;
                 first.nextWaiter = null;
+                /**
+                 * TODO:
+                 *  当前doSignal方法的作用是从条件队列最开始遍历，成功唤醒一个线程后直接返回，或者条件队列中没有节点可以处理。
+                 *  这里do，while的处理逻辑:
+                 *  1.如果transferForSignal方法返回true，表示节点成功转移到同步队列中，并唤醒了对应线程，可以直接返回
+                 *  2.如果transferForSignal方法返回false，表示节点对应线程已经被其他线程直接调用interrupt方法唤醒了，但其对应节点仍在条件队列中，此时循环体的作用就是将该节点从条件队列中移除，但还需要继续遍历条件队列中的下一个节点进行唤醒，直到成功唤醒一个节点或条件队列为空
+                 */
             } while (!transferForSignal(first) &&
                      (first = firstWaiter) != null);
         }
@@ -1776,8 +1908,18 @@ public abstract class AbstractQueuedSynchronizer
          * 此方法对于避免在没有信号的情况下的垃圾保留是必要的。
          * 因此，即使它可能需要完全遍历，它仅在没有信号的情况下发生超时或取消时才会起作用。
          * 它遍历所有节点而不是在特定目标处停止，以解除所有指向垃圾节点的指针，而无需在取消风暴期间进行多次重新遍历。
+         *
+         * TODO:一句话总结:遍历条件队列，解除所有已取消的等待节点的链接。
          */
         private void unlinkCancelledWaiters() {
+            /**
+             * TODO
+             *  变量说明:
+             *      t: 表示当前遍历的节点
+             *      trail: 表示遍历过程中最后一个状态为 Node.CONDITION 的有效节点（即未被取消的等待节点）
+             *  该方法作用于条件队列，遍历整个条件队列，解除所有已取消的等待节点的链接。
+             *  对应条件队列来说，已取消节点的是waitStatus != Node.CONDITION的节点，只要状态不是 Node.CONDITION，就表示该节点已被取消，需要从条件队列中移除。
+             */
             Node t = firstWaiter;
             Node trail = null;
             while (t != null) {
@@ -1805,10 +1947,18 @@ public abstract class AbstractQueuedSynchronizer
          * @throws IllegalMonitorStateException 如果 {@link #isHeldExclusively}返回 {@code false}
          */
         public final void signal() {
+            // 检查当前线程是否持有独占锁，如果没有持有锁却调用了signal方法，则是非法调用，直接抛出异常
             if (!isHeldExclusively())
                 throw new IllegalMonitorStateException();
             Node first = firstWaiter;
             if (first != null)
+                /**
+                 * TODO:
+                 *  给第一个等待的线程发出信号，实际具体操作如下:
+                 *  1.改变第一个等待节点的状态，将其从条件队列中移除
+                 *  2.将第一个等待节点转移到同步队列中
+                 *  3.唤醒该节点对应线程
+                 */
                 doSignal(first);
         }
 
@@ -1859,11 +2009,39 @@ public abstract class AbstractQueuedSynchronizer
 
         /**
          * 检查中断，
-         * 如果在发出信号前被中断则返回THROW_IE，
-         * 如果在发出信号后被中断则返回REINTERRUPT，
-         * 如果未被中断则返回0。
+         * 如果在其他线程发出信号前，当前线程被中断则返回THROW_IE，
+         * 如果在其他线程发出信号后，当前线程被中断则返回REINTERRUPT，
+         * 如果当前线程未被中断则返回0。
+         *
+         * TODO:
+         *  一句话总结:检查当前线程是否被中断，并根据中断状态返回不同的值。
+         *  1.如果当前线程在signal之前被中断，则返回THROW_IE
+         *  2.如果当前线程在signal之后被中断，则返回REINTERRUPT
          */
         private int checkInterruptWhileWaiting(Node node) {
+            /**
+             * TODO:
+             *  下面这条代码的分解代码如下:
+             *  <pre>
+             *  {@code
+             *  // 检查并清除当前线程的中断状态
+             *  boolean wasInterrupted = Thread.interrupted();
+             *  if (wasInterrupted) {
+             *      // 如果线程被中断，检查中断是发生在signal之前还是之后
+             *      boolean cancelledBeforeSignal = transferAfterCancelledWait(node);
+             *      if (cancelledBeforeSignal) {
+             *          // 中断发生在signal之前，应当抛出InterruptedException
+             *          return THROW_IE;  // -1
+             *      } else {
+             *          // 中断发生在signal之后，应当仅重置中断状态
+             *          return REINTERRUPT;  // 1
+             *      }
+             *  } else {
+             *      // 线程未被中断
+             *      return 0;
+             *  }}
+             *  <pre/>
+             */
             return Thread.interrupted() ?
                 (transferAfterCancelledWait(node) ? THROW_IE : REINTERRUPT) :
                 0;
@@ -1874,8 +2052,10 @@ public abstract class AbstractQueuedSynchronizer
          */
         private void reportInterruptAfterWait(int interruptMode)
             throws InterruptedException {
+            // 如果中断模式是THROW_IE，则抛出InterruptedException
             if (interruptMode == THROW_IE)
                 throw new InterruptedException();
+            // 如果中断模式是REINTERRUPT，则重新中断当前线程，设置中断标志位
             else if (interruptMode == REINTERRUPT)
                 selfInterrupt();
         }
@@ -1892,20 +2072,68 @@ public abstract class AbstractQueuedSynchronizer
          * </ol>
          */
         public final void await() throws InterruptedException {
+            // 响应中断，直接抛异常
             if (Thread.interrupted())
                 throw new InterruptedException();
+            // 在条件队列尾部添加节点
             Node node = addConditionWaiter();
+            // 释放同步状态，TODO:这里记录的savedState是当前线程获取锁的重入次数，因为当前线程使用该方法进行阻塞，当线程被唤醒后，在重新获取锁过程中需要恢复锁的重入次数
             int savedState = fullyRelease(node);
             int interruptMode = 0;
+            /**
+             * TODO:
+             *  通过判断节点是否在同步队列中来进行自旋，循环中进行实际阻塞操作
+             *  疑问:node节点不是在条件队列中吗？为什么要判断是否在同步队列中？
+             *  回答:
+             *      当前线程调用await方法时，当前线程会被阻塞，直到被唤醒或超时
+             *      其他线程调用signal或signalAll方法时，会将当前线程对应node从条件队列转移到同步队列中
+             */
             while (!isOnSyncQueue(node)) {
                 LockSupport.park(this);
+                /**
+                 * TODO:
+                 *  在循环体中，使用LockSupport.park方法进行阻塞等待，执行到这里时，说明当前线程已经被唤醒了，但唤醒原因可能有多种情况，具体情况如下：
+                 *      1.当前线程被其他线程调用signal或signalAll方法单纯唤醒，属于正常情况
+                 *      2.当前线程被其他线程直接调用unpark方法唤醒，属于非正常情况!!!注意，AQS框架没有考虑这种情况，因为这种情况是非正常情况，属于不规范的使用方式，属于程序员的错误
+                 *      3.当前线程被其他线程直接调用interrupt方法中断唤醒，属于非正常情况
+                 *  当前线程被唤醒后，需要根据AQS框架考虑的线程中断情况，需要进行中断检查，如果发生中断需要查明中断原因，并根据不同中断原因进行对应处理，根据线程被其他线程调用signal方法前后，中断情况有如下两种:
+                 *      1.在其他线程调用signal或signalAll方法之前，其他线程直接调用interrupt方法中断当前线程，处理方式是抛出异常
+                 *      2.在其他线程调用signal或signalAll方法之后，其他线程直接调用interrupt方法中断当前线程，处理方式是重新中断当前线程，设置中断标志位
+                 *  下面if语句块的分析:
+                 *      checkInterruptWhileWaiting方法会检查当前线程是否被中断，并根据中断情况进行处理
+                 *      如果没有发生中断，说明是被其他线程调用signal或signalAll方法唤醒的，属于正常情况，无需处理
+                 */
                 if ((interruptMode = checkInterruptWhileWaiting(node)) != 0)
                     break;
             }
+            /**
+             * TODO:
+             *  条件1: acquireQueued(node, savedState)，不论线程是被signal唤醒还是被中断唤醒，都会尝试重新获取锁，因为线程需要重新获取锁才能继续执行自己方法体的内容，如果不获取锁，线程就无法继续执行，完成其对应任务
+             *        {@link #acquireQueued(Node, int)}方法的返回值是一个boolean值，表示当前线程是否在获取锁时被中断
+             *        1.1 如果返回true，表示当前线程在获取锁时被中断了，此时需要继续判断条件2
+             *        1.2 如果返回false，表示当前线程在获取锁时没有被中断，无需处理
+             *  条件2: interruptMode != THROW_IE，判断当前线程在signal方法之前是否被中断
+             *        2.1 如果结果为true，说明当前线程在signal方法之后被中断，需要重新中断当前线程，设置中断标志位
+             *        2.2 如果结果为false，说明当前线程在signal方法之前被中断，需要抛出InterruptedException异常
+             */
             if (acquireQueued(node, savedState) && interruptMode != THROW_IE)
                 interruptMode = REINTERRUPT;
-            if (node.nextWaiter != null) // clean up if cancelled
+            /**
+             * TODO:
+             *  执行到这里时，说明当前线程已经被唤醒了，且已经通过acquireQueued方法获取到了锁，根据不同的唤醒情况进行处理:
+             *      1.如果当前线程在signal方法之前被中断唤醒，根据checkInterruptWhileWaiting方法里面的内容，当前线程会将节点移动到同步队列中，但不会从条件队列中移除节点。
+             *        此时条件node.nextWaiter != null就为true，需要调用unlinkCancelledWaiters方法将节点从条件队列中移除，从而使条件队列满足最终一致性。
+             *      2.如果当前线程在signal方法之后被中断唤醒，根据checkInterruptWhileWaiting方法里面的内容，当前线程会将节点移动到同步队列中，并且从条件队列中移除节点。
+             *        此时条件node.nextWaiter != null就为false，无需调用unlinkCancelledWaiters方法。
+             *      3.特殊情况:
+             *        当前线程在signal方法之前被中断唤醒，片刻后，存在其他线程调用了signal方法，将当前线程的节点已经被从条件队列中移除(实际移除动作发生在{@link ConditionObject#doSignal(Node)}方法的循环体中)，此时node.nextWaiter != null，无需调用unlinkCancelledWaiters方法。
+             *        分析并发安全性问题:
+             *          执行下面逻辑的时候，当前线程已经获取到了锁，所以在执行到这里之前一直在阻塞等待。
+             *          由于signal方法不会释放锁，所以调用signal方法的线程会在完成转移节点到同步队列的操作之前，当前线程是会一直阻塞等待的，所以改变条件队列的操作是线程安全的。
+             */
+            if (node.nextWaiter != null)
                 unlinkCancelledWaiters();
+            // 如果线程被中断，则需要报告中断，reportInterruptAfterWait方法内部会根据不同的中断情况进行处理
             if (interruptMode != 0)
                 reportInterruptAfterWait(interruptMode);
         }

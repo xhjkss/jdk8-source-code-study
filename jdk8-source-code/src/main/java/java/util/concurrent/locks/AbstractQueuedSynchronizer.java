@@ -352,6 +352,10 @@ public abstract class AbstractQueuedSynchronizer
 
         /**
          * 如果节点在共享模式下等待，则返回true。
+         *
+         * TODO:
+         *  判断节点是否为共享模式，还是独占模式，并没使用waitStatus进行判断，而是使用nextWaiter字段。
+         *  在共享模式下，nextWaiter字段被设置为SHARED，而在独占模式下，nextWaiter字段为null。
          */
         final boolean isShared() {
             return nextWaiter == SHARED;
@@ -534,6 +538,8 @@ public abstract class AbstractQueuedSynchronizer
     /**
      * 唤醒节点的后继节点（如果存在的话）。
      *
+     * TODO:注意!!!该方法是唤醒当前节点的后继节点对应的线程，而不是当前节点本身对应的线程。
+     *
      * @param node 当前节点
      */
     private void unparkSuccessor(Node node) {
@@ -594,30 +600,84 @@ public abstract class AbstractQueuedSynchronizer
     }
 
     /**
-     * 共享模式下的释放操作 -- 通知后继节点并确保传播。
-     * （注意：对于独占模式，释放仅相当于在头节点需要信号时调用其unparkSuccessor。）
+     * TODO:
+     *  一句话总结:
+     *      该方法可能会被多个线程调用，且每个线程都可能会在不同的时刻调用该方法。
+     *      该方法的具体作用是，无论是单词调用该方法，还是多线程调用该方法，该方法的整体作用是唤醒同步队列相关线程，具体指的是第一个写线程之前的所有线程。
+     *      在第一个写线程之前的线程都是读线程，所以该方法会唤醒第一个写线程之前的所有读线程。
+     *  目前存在的方法调用链:
+     *      1.{@link #acquireShared}->{@link #doAcquireShared}->{@link #setHeadAndPropagate}->{@link #doReleaseShared}
+     *          1.1当线程在acquireShared方法中使用tryAcquireShared方法获取锁失败后，会进入doAcquireShared方法再次尝试获取锁(与第一次获取锁的不同的是，该方法会使节点进入同步队列)
+     *          1.2在doAcquireShared方法中，获取锁成功后，会调用setHeadAndPropagate方法设置头节点，然后调用该方法进行相关线程的唤醒操作，此时调用的目的主要是唤醒第一个写线程之前的所有读线程，通知它们可以获取读锁了。
+     *      2.{@link #releaseShared}->{@link #doReleaseShared}
+     *          2.1当读线程在releaseShared方法中使用tryReleaseShared方法完全释放锁成功后(锁状态归零)，会调用该方法进行相关线程的唤醒操作，此时唤醒的目的主要是唤醒第一个写线程，通知写线程可以获取写锁了。
+     *  参考链接:https://www.cnblogs.com/bmilk/p/13037655.html
      */
     private void doReleaseShared() {
-        /*
-         * 确保一个释放传播，即使有其他正在进行的获取/释放操作。
-         * 这按照通常的方式进行，即如果头节点需要信号，则尝试unparkSuccessor。
-         * 但如果不需要，则状态设置为PROPAGATE以确保在释放时，传播继续进行。
-         * 此外，我们必须循环以防在我们执行此操作时添加了新节点。
-         * 同时，与其他使用unparkSuccessor不同，我们需要知道重置状态的CAS是否失败，如果失败则重新检查。
-         */
         for (;;) {
             Node h = head;
+            /**
+             * TODO:
+             *  条件h != null && h != tail保证了同步队列中至少有一个有效节点(注意!!!head是虚节点)。
+             *  如果同步队列中存在有效节点，则根据节点的waitStatus状态进行处理。
+             */
             if (h != null && h != tail) {
                 int ws = h.waitStatus;
+                /**
+                 * TODO:
+                 *  waitStatus初始值为0，这是一种默认状态，该状态的节点可能会在某一时刻转为其他状态，是一种中间状态。
+                 *      1.在{@link #shouldParkAfterFailedAcquire}方法中，当前线程在阻塞之前，需要将前驱节点的waitStatus(可能是0)设置为SIGNAL状态
+                 *      2.在该方法中，如果正在操作的第一个有效节点的waitStatus为SIGNAL状态，则表示该节点的后继节点需要被唤醒。
+                 *        首先使用CAS操作将该节点的waitStatus从SIGNAL状态设置为0，改为默认状态0。成功后，调用unparkSuccessor方法唤醒后继节点。失败后，则需要继续自旋重复操作。
+                 *        疑问:为什么要将waitStatus从SIGNAL状态设置为0呢？
+                 *        回答:因为在唤醒后继节点后，当前节点不再需要发出信号，所以将其状态重置为默认状态0。这并且也是一种并发修改的策略，避免其他线程同时操作该节点时出现问题。
+                 *      3.如果正在操作的第一个有效节点的waitStatus为0状态，说明h的后继所代表的线程已经被唤醒或即将被唤醒，需要继续传播信号到下一个节点。
+                 *        疑问:为啥说h的后继所代表的线程已经被唤醒或即将被唤醒呢？
+                 *        回答:在{@link #unparkSuccessor}方法中，在唤醒后继节点之前，首先会将h的waitStatus状态设置为0，然后调用LockSupport.unpark(h.next.thread)唤醒后继节点。
+                 *
+                 */
                 if (ws == Node.SIGNAL) {
+                    /**
+                     * TODO:
+                     *  注意!!!这里的CAS操作判断是单拎出来的，没有与上面的ws == Node.SIGNAL判断合并在一起。
+                     *  如果合并在一起，则需要写成
+                     *  {@code
+                     *      if (ws == Node.SIGNAL && compareAndSetWaitStatus(h, Node.SIGNAL, 0)){
+                     *          unparkSuccessor(h);
+                     *      }else if(ws == Node.SIGNAL && !compareAndSetWaitStatus(h, Node.SIGNAL, 0)){
+                     *          continue;
+                     *      }else if(ws == 0 && !compareAndSetWaitStatus(h, 0, Node.PROPAGATE)){
+                     *          continue;
+                     *      }
+                     *  }
+                     *  显得十分冗长。
+                     */
                     if (!compareAndSetWaitStatus(h, Node.SIGNAL, 0))
                         continue;            // loop to recheck cases
                     unparkSuccessor(h);
                 }
                 else if (ws == 0 &&
                          !compareAndSetWaitStatus(h, 0, Node.PROPAGATE))
+                    /**
+                     * TODO:
+                     *  如果CAS操作失败，说明有其他线程已经修改了h的waitStatus状态，则需要继续自旋重复操作。这并且也是一种并发修改的策略，避免其他线程同时操作该节点时出现问题。
+                     *  注意!!!将waitStatus从0状态设置为PROPAGATE状态的操作只在该方法中进行。
+                     */
                     continue;                // loop on failed CAS
             }
+            /**
+             * TODO:
+             *  执行到这里的前置条件是：
+             *     1.h != null && h != tail不成立，说明同步队列中没有有效节点。
+             *     2.h != null && h != tail成立。
+             *       2.1 compareAndSetWaitStatus(h, Node.SIGNAL, 0)操作成功，成功唤醒了h的后继节点。这时就会判断h==head是否成立。
+             *       2.2 compareAndSetWaitStatus(h, 0, Node.PROPAGATE)操作成功，成功将h的waitStatus状态设置为PROPAGATE状态。这时就会判断h==head是否成立。
+             *       疑问:在相关的CAS操作成功的前提下，如果head变化，为啥不立即退出循环，而是继续自旋？
+             *       回答:
+             *          这里的自旋出口条件h == head是一种应对竞争风暴的策略。多个读线程被唤醒后，都会调用setHeadAndPropagate方法，更新头结点后，再调用该方法进行唤醒操作。
+             *          所以，存在多个读线程并发调用该方法唤醒后继节点的情况。
+             *          假设队列长度足够，那么就会产生一个唤醒的风暴，前面的线程都在唤醒后面的线程，这样的设计可以快速的唤醒起队列中下一个写锁之前的所有申请读锁的线程。
+             */
             if (h == head)                   // loop if head changed
                 break;
         }
@@ -631,24 +691,48 @@ public abstract class AbstractQueuedSynchronizer
      * @param propagate tryAcquireShared 的返回值
      */
     private void setHeadAndPropagate(Node node, int propagate) {
-        Node h = head; // Record old head for check below
-        setHead(node);
-        /*
-         * 尝试唤醒下一个排队的节点，如果：
-         *   调用者指示了传播，
-         *     或者被之前的操作记录（作为h.waitStatus，
-         *     可能在setHead之前或之后）
-         *     （注意：这里使用waitStatus的符号检查，因为PROPAGATE状态可能转换为SIGNAL。）
-         * 并且
-         *   下一个节点正在共享模式下等待，
-         *     或者我们不知道，因为它看起来为null
+        Node h = head; // 记录旧头节点，用于下面的检查
+        /**
+         * TODO:
+         *  {@link #setHead}方法存在的调用链:
+         *      1.独占模式
+         *          {@link #acquireQueued}->{@link #setHead}
+         *          {@link #doAcquireInterruptibly}]->{@link #setHead}
+         *          {@link #doAcquireNanos}]->{@link #setHead}
+         *          以上调用链都是独占模式下的成功获取锁后调用的，只有独占模式下的获取锁成功后，才会调用{@link #setHead}方法设置头节点，只有一个线程会调用该方法。
+         *      2.共享模式
+         *          {@link #doAcquireShared}->{@link #doAcquireShared}->{@link #setHeadAndPropagate}->{@link #setHead}
+         *          {@link #doAcquireSharedInterruptibly}->{@link #doAcquireShared}->{@link #setHeadAndPropagate}->{@link #setHead}
+         *          {@link #doAcquireSharedNanos}->{@link #doAcquireShared}->{@link #setHeadAndPropagate}->{@link #setHead}
+         *          以上调用链都是共享模式下的成功获取锁后调用的，可能会有多个读线程调用该方法，{@link #setHead}的作用只是更改入参节点为头节点。
+         *          在共享模式的相关方法中，对并发修改头结点的情况，都进行自旋重复处理。
+         *          综上所述，{@link #setHead}方法的调用是线程安全的。
          *
-         * 这两个检查中的保守性可能会导致不必要的唤醒，
-         * 但仅当存在多个竞争的获取/释放操作时，所以大多数节点现在或很快就需要信号。
+         */
+        setHead(node);
+
+        /**
+         * TODO:
+         *  条件分析:
+         *      1.当propagate>0，这说明还有剩余资源量可以加锁，直接去唤醒后继节点即可。
+         *      2.当propagate<0，则判断旧头节点Node的状态是否小于0（-1，-3），如果是则可以去唤醒后继节点。
+         *        至于h==null，是不可能成立的条件，因为代码能执行到这里，头节点就不可能为空，而且h引用了头节点，头节点也不会被GC，所以h==null永远不成立。至于为什么要加这个判断，我也不清楚，网上说是为了防止空指针。
+         *      3.以上条件都不满足时，则判断新头节点(h = head)的状态是否小于0，如果是则可以去唤醒后继节点，但是该条件会导致不必要的唤醒。
+         *  参考链接:https://blog.csdn.net/qq_33983753/article/details/129042579
          */
         if (propagate > 0 || h == null || h.waitStatus < 0 ||
             (h = head) == null || h.waitStatus < 0) {
+            // 获取当前节点的后继节点,如果它为null或者它是共享节点，则唤醒头节点的后继节点
             Node s = node.next;
+            /**
+             * TODO:
+             *  疑问:为啥这里判断 s == null 成立时，还要执行 doReleaseShared 方法呢？
+             *  回答:
+             *      1.当一个节点的 next 引用为 null 时，并不意味着该节点是队列中的最后一个节点。在 AQS 中，由于并发入队操作的非原子性，可能出现以下情况：
+             *          1.1新节点已经通过 CAS 操作成功地将自己设置为 tail，但还没有完成更新前一个节点的 next 引用的操作。
+             *          1.2此时如果查询队列，会发现当前节点的 next 为 null，但实际上队列中已经有了新的节点。
+             *      2.只有s!=null&&!s.isShared()成立时，才不会执行doReleaseShared方法。因为这种情况能够确定当前节点的后继节点是独占模式的节点，而当前线程刚获取完读锁，则该情况无需唤醒写线程。
+             */
             if (s == null || s.isShared())
                 doReleaseShared();
         }
@@ -947,17 +1031,25 @@ public abstract class AbstractQueuedSynchronizer
 
     /**
      * 以共享不可中断模式获取。
+     *
+     * TODO:
+     *  1.该方法与{@link #acquireQueued}方法很相似，都会进行节点入队操作。
+     *  2.与{@link #tryAcquireShared(int)}方法的区别:该方法会进行节点入队操作，而{@link #tryAcquireShared(int)}方法不会进行节点入队操作
+     *
      * @param arg 获取参数
      */
     private void doAcquireShared(int arg) {
+        // 节点入队
         final Node node = addWaiter(Node.SHARED);
         boolean failed = true;
         try {
             boolean interrupted = false;
             for (;;) {
                 final Node p = node.predecessor();
+                // 如果前驱节点是虚头节点，尝试获取共享锁
                 if (p == head) {
                     int r = tryAcquireShared(arg);
+                    // 如果tryAcquireShared方法的返回值r >= 0，则说明共享锁获取成功，需要设置头节点并传播
                     if (r >= 0) {
                         setHeadAndPropagate(node, r);
                         p.next = null; // help GC
@@ -1101,9 +1193,16 @@ public abstract class AbstractQueuedSynchronizer
      *
      * <p>默认实现抛出{@link UnsupportedOperationException}。
      *
+     * TODO:
+     *  根据 AQS 的设计，共享模式下 tryAcquireShared 方法的返回值遵循以下规则：
+     *  1.负值（小于0）表示获取失败
+     *  2.0表示获取成功，但后续线程不应该再尝试获取（没有剩余资源）
+     *  3.正值（大于0）表示获取成功，并且后续线程也可以尝试获取（有剩余资源）
+     *
      * @param arg 获取参数。此值始终是传递给获取方法的值，或者是进入条件等待时保存的值。
      *            该值在其他方面未经解释并且可以表示您喜欢的任何内容。
-     * @return 失败时返回负值；如果在共享模式下获取成功但没有后续的共享模式获取能够成功则返回零；
+     * @return 失败时返回负值；
+     *         如果在共享模式下获取成功但没有后续的共享模式获取能够成功则返回零；
      *         如果在共享模式下获取成功且后续的共享模式获取也可能成功则返回正值，在这种情况下，后续等待的线程必须检查可用性。
      *         （支持三种不同的返回值使得此方法可以在获取操作有时以独占方式作用的情况下使用。）
      *         成功后，此对象已被获取。
@@ -1187,7 +1286,7 @@ public abstract class AbstractQueuedSynchronizer
             throw new InterruptedException();
         /**
          * 如果没有获得到锁，则可能会进入{@link #doAcquireInterruptibly}方法再次尝试获取锁，
-         * 如果获取锁失败，则会进入AQS的同步队列中，可能会被阻塞，
+         * 如果获取锁失败，则会进入AQS的同步队列中，可能再次尝试获取锁，或者阻塞
          */
         if (!tryAcquire(arg))
             doAcquireInterruptibly(arg);
@@ -1249,12 +1348,18 @@ public abstract class AbstractQueuedSynchronizer
     }
 
     /**
-     * 以共享模式获取，忽略中断。具体实现是至少调用一次 {@link #tryAcquireShared}，
-     * 成功时返回。否则线程被排队，可能反复阻塞和解除阻塞，不断调用 {@link #tryAcquireShared} 直到成功。
+     * 以共享模式获取，忽略中断。具体实现是至少调用一次 {@link #tryAcquireShared}，成功时返回。
+     * 否则线程被排队，可能反复阻塞和解除阻塞，不断调用 {@link #tryAcquireShared} 直到成功。
      *
      * @param arg 获取参数。此值被传递给{@link #tryAcquireShared} 但在其他方面未被解释，可以表示任何您想要的内容。
      */
     public final void acquireShared(int arg) {
+        /**
+         * TODO:
+         *  1.{@link #tryAcquireShared(int)}方法不会进行节点入队操作
+         *  2.{@link #doAcquireShared(int)}方法会进行节点入队操作
+         *  3.执行到{@link #doAcquireShared(int)}方法时，说明当前线程需要进行阻塞，为同步队列队首写线程节点让路，防止写线程饿死
+         */
         if (tryAcquireShared(arg) < 0)
             doAcquireShared(arg);
     }
@@ -1291,7 +1396,8 @@ public abstract class AbstractQueuedSynchronizer
     }
 
     /**
-     * 以共享模式释放。通过当{@link #tryReleaseShared}返回true时解除一个或多个线程的阻塞来实现。
+     * 以共享模式释放。
+     * 通过当{@link #tryReleaseShared}返回true时解除一个或多个线程的阻塞来实现。
      *
      * @param arg 释放参数。此值被传递给{@link #tryReleaseShared}但在其他方面未被解释，可以表示任何您想要的内容。
      * @return 从 {@link #tryReleaseShared}返回的值
@@ -1395,12 +1501,36 @@ public abstract class AbstractQueuedSynchronizer
 
     /**
      * 如果明显的队列中第一个线程（如果存在）正在以独占模式等待，则返回{@code true}。
-     * 如果此方法返回{@code true}，并且当前线程正尝试以共享模式获取（也就是说，此方法从{@link #tryAcquireShared}被调用），
-     * 则可以保证当前线程不是队列中的第一个线程。
+     * 如果此方法返回{@code true}，并且当前线程正尝试以共享模式获取（也就是说，此方法从{@link #tryAcquireShared}被调用），则可以保证当前线程不是队列中的第一个线程。
      * 仅作为ReentrantReadWriteLock中的启发式方法使用。
+     *
+     * TODO:
+     *  方法调用链如下:
+     *      {@link ReentrantReadWriteLock.Sync#tryAcquireShared()}           ->
+     *      {@link ReentrantReadWriteLock.NonfairSync#readerShouldBlock()}   ->
+     *      {@link #apparentlyFirstQueuedIsExclusive()}
+     *  该方法是为ReentrantReadWriteLock特制的启发式方法，当某一线程尝试获取读锁时会被调用。
      */
     final boolean apparentlyFirstQueuedIsExclusive() {
         Node h, s;
+        /**
+         * TODO:
+         *  变量说明:
+         *      h: 同步队列的head节点
+         *      s: head节点的下一个节点，也就是第一个有数据的有效节点
+         *  条件说明:
+         *      1.条件(h = head) != null和(s = h.next)  != null都是为了过滤无效节点。
+         *      2.条件!s.isShared()是为了判断同步队列中第一个节点状态是否是共享模式。
+         *          2.1 如果同步队列第一个有效节点状态为共享模式，说明s对应线程尝试获取的锁是共享锁(读锁)，返回false，表示当前线程可以入队获取读锁
+         *          2.2 如果同步队列第一个有效节点状态不是共享模式，则需要进一步判断条件s.thread != null进行返回值处理
+         *      3.条件s.thread != null是为了判断同步队列第一个有效节点对应的线程是否存在。
+         *          执行到这里时，说明同步队列第一个有效节点状态不是共享模式，则说明是节点是独占模式(写锁)，但是该节点s的状态未知，需要判断节点是否取消。注意!!!这里不能根据waitStatus判断节点是否结束，因为节点取消状态并不是原子性操作，见如下分析。
+         *          3.1 如果s.thread != null为true，说明同步队列第一个有效节点对应的线程存在，说明节点s尝试获取的锁是独占锁(写锁)，为了防止写线程饥饿，需要返回true，使当前线程目前不能入队获取读锁，让步先排队的写线程。
+         *              注意!!!根据该条件可知，这样的判断操作只是一种启发式操作，并不能保证写线程一定不会被饿死，因为存在写线程不在同步队列队首的情况，而是排在其他读线程后面。
+         *          3.2 如果s.thread != null为false，说明同步队列第一个有效节点对应的线程不存在，此时节点是取消节点，但是waitStatus可能并不是Node.CANCELLED。
+         *              分析{@link #cancelAcquire(Node)}方法可知，线程取消时是先执行node.thread = null，然后再执行node.waitStatus = Node.CANCELLED。
+         *              根据上述分析，说明s.thread == null时，s.waitStatus可能是Node.CANCELLED，也可能是Node.INITIALIZED。但s.thread == null已经说明该节点已正在执行取消操作，针对该情况直接返回false，使当前线程可以入队获取读锁。
+         */
         return (h = head) != null &&
             (s = h.next)  != null &&
             !s.isShared()         &&

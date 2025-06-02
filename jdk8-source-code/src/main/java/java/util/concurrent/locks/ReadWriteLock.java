@@ -36,78 +36,67 @@
 package java.util.concurrent.locks;
 
 /**
- * A {@code ReadWriteLock} maintains a pair of associated {@link
- * Lock locks}, one for read-only operations and one for writing.
- * The {@link #readLock read lock} may be held simultaneously by
- * multiple reader threads, so long as there are no writers.  The
- * {@link #writeLock write lock} is exclusive.
+ * {@code ReadWriteLock}维护一对相关联的{@link
+ * Lock 锁}，一个用于只读操作，一个用于写入操作。
+ * 只要没有写入者，{@link #readLock 读锁}可以被多个
+ * 读线程同时持有。{@link #writeLock 写锁}是排他的。
  *
- * <p>All {@code ReadWriteLock} implementations must guarantee that
- * the memory synchronization effects of {@code writeLock} operations
- * (as specified in the {@link Lock} interface) also hold with respect
- * to the associated {@code readLock}. That is, a thread successfully
- * acquiring the read lock will see all updates made upon previous
- * release of the write lock.
+ * <p>所有{@code ReadWriteLock}实现必须保证
+ * {@code writeLock}操作的内存同步效果
+ * （在{@link Lock}接口中指定）也适用于
+ * 相关联的{@code readLock}。也就是说，成功获取
+ * 读锁的线程将看到在之前写锁释放时所做的所有更新。
  *
- * <p>A read-write lock allows for a greater level of concurrency in
- * accessing shared data than that permitted by a mutual exclusion lock.
- * It exploits the fact that while only a single thread at a time (a
- * <em>writer</em> thread) can modify the shared data, in many cases any
- * number of threads can concurrently read the data (hence <em>reader</em>
- * threads).
- * In theory, the increase in concurrency permitted by the use of a read-write
- * lock will lead to performance improvements over the use of a mutual
- * exclusion lock. In practice this increase in concurrency will only be fully
- * realized on a multi-processor, and then only if the access patterns for
- * the shared data are suitable.
+ * <p>读写锁在访问共享数据方面允许比互斥锁
+ * 更高级别的并发性。它利用了这样一个事实：虽然一次
+ * 只能有一个线程（<em>写入者</em>线程）可以修改共享数据，但在许多
+ * 情况下，任意数量的线程可以同时读取数据（即<em>读取者</em>
+ * 线程）。
+ * 理论上，使用读写锁所允许的并发性增加将导致
+ * 性能优于使用互斥锁。实际上，这种并发性增加只有在
+ * 多处理器上才能完全实现，而且仅当共享数据的访问
+ * 模式适合时才有效。
  *
- * <p>Whether or not a read-write lock will improve performance over the use
- * of a mutual exclusion lock depends on the frequency that the data is
- * read compared to being modified, the duration of the read and write
- * operations, and the contention for the data - that is, the number of
- * threads that will try to read or write the data at the same time.
- * For example, a collection that is initially populated with data and
- * thereafter infrequently modified, while being frequently searched
- * (such as a directory of some kind) is an ideal candidate for the use of
- * a read-write lock. However, if updates become frequent then the data
- * spends most of its time being exclusively locked and there is little, if any
- * increase in concurrency. Further, if the read operations are too short
- * the overhead of the read-write lock implementation (which is inherently
- * more complex than a mutual exclusion lock) can dominate the execution
- * cost, particularly as many read-write lock implementations still serialize
- * all threads through a small section of code. Ultimately, only profiling
- * and measurement will establish whether the use of a read-write lock is
- * suitable for your application.
+ * <p>读写锁是否会比使用互斥锁提高性能，
+ * 取决于数据被读取与被修改的频率比例、读取和写入
+ * 操作的持续时间，以及对数据的争用程度——即有多少
+ * 线程会同时尝试读取或写入数据。
+ * 例如，一个最初填充了数据并在此后很少被修改，
+ * 但经常被搜索的集合（例如某种目录）是使用
+ * 读写锁的理想候选。然而，如果更新变得频繁，则数据
+ * 大部分时间处于被排他锁定状态，并发性几乎没有提高。
+ * 此外，如果读操作太短，读写锁实现的开销
+ * （其本质上比互斥锁更复杂）可能主导执行
+ * 成本，特别是因为许多读写锁实现仍然会将所有线程
+ * 串行化通过一小段代码。最终，只有分析和测量
+ * 才能确定读写锁是否适合您的应用程序。
  *
  *
- * <p>Although the basic operation of a read-write lock is straight-forward,
- * there are many policy decisions that an implementation must make, which
- * may affect the effectiveness of the read-write lock in a given application.
- * Examples of these policies include:
+ * <p>虽然读写锁的基本操作是直接的，
+ * 但实现必须做出许多策略决策，这些决策可能
+ * 影响读写锁在给定应用中的有效性。
+ * 这些策略的例子包括：
  * <ul>
- * <li>Determining whether to grant the read lock or the write lock, when
- * both readers and writers are waiting, at the time that a writer releases
- * the write lock. Writer preference is common, as writes are expected to be
- * short and infrequent. Reader preference is less common as it can lead to
- * lengthy delays for a write if the readers are frequent and long-lived as
- * expected. Fair, or &quot;in-order&quot; implementations are also possible.
+ * <li>当读者和写者都在等待时，在写者释放写锁的
+ * 时刻，决定是授予读锁还是写锁。写者优先是常见的，
+ * 因为写入预期是短暂且不频繁的。读者优先不太常见，
+ * 因为如果读者频繁且长寿命（正如预期的那样），它可能导致
+ * 写者长时间延迟。公平或"按顺序"的实现也是可能的。
  *
- * <li>Determining whether readers that request the read lock while a
- * reader is active and a writer is waiting, are granted the read lock.
- * Preference to the reader can delay the writer indefinitely, while
- * preference to the writer can reduce the potential for concurrency.
+ * <li>当一个读者活跃且一个写者正在等待时，决定是否授予
+ * 请求读锁的读者读锁。优先考虑读者可能会无限期地
+ * 延迟写者，而优先考虑写者则会减少并发的可能性。
  *
- * <li>Determining whether the locks are reentrant: can a thread with the
- * write lock reacquire it? Can it acquire a read lock while holding the
- * write lock? Is the read lock itself reentrant?
+ * <li>决定锁是否可重入：持有写锁的线程能否再次获取它？
+ * 持有写锁时能否获取读锁？读锁本身是否可重入？
  *
- * <li>Can the write lock be downgraded to a read lock without allowing
- * an intervening writer? Can a read lock be upgraded to a write lock,
- * in preference to other waiting readers or writers?
+ * <li>写锁是否可以降级为读锁而不允许
+ * 插入的写者？读锁是否可以升级为写锁，
+ * 优先于其他等待的读者或写者？
  *
  * </ul>
- * You should consider all of these things when evaluating the suitability
- * of a given implementation for your application.
+ * 在评估给定实现对您的应用程序的适用性时，
+ * 您应该考虑所有这些因素。
  *
  * @see ReentrantReadWriteLock
  * @see Lock
@@ -118,16 +107,16 @@ package java.util.concurrent.locks;
  */
 public interface ReadWriteLock {
     /**
-     * Returns the lock used for reading.
+     * 返回用于读取的锁。
      *
-     * @return the lock used for reading
+     * @return 用于读取的锁
      */
     Lock readLock();
 
     /**
-     * Returns the lock used for writing.
+     * 返回用于写入的锁。
      *
-     * @return the lock used for writing
+     * @return 用于写入的锁
      */
     Lock writeLock();
 }

@@ -38,16 +38,13 @@ import java.util.Collection;
 import java.util.concurrent.locks.AbstractQueuedSynchronizer;
 
 /**
- * A counting semaphore.  Conceptually, a semaphore maintains a set of
- * permits.  Each {@link #acquire} blocks if necessary until a permit is
- * available, and then takes it.  Each {@link #release} adds a permit,
- * potentially releasing a blocking acquirer.
- * However, no actual permit objects are used; the {@code Semaphore} just
- * keeps a count of the number available and acts accordingly.
+ * 一个计数信号量。从概念上讲，信号量维护了一组许可证。
+ * 每次 {@link #acquire} 在必要时阻塞，直到有许可证可用，然后获取该许可证。
+ * 每次 {@link #release} 添加一个许可证，可能会释放一个被阻塞的获取者。
+ * 然而，实际上并没有使用真正的许可证对象；{@code Semaphore} 只是维护可用数量的计数并据此行动。
  *
- * <p>Semaphores are often used to restrict the number of threads than can
- * access some (physical or logical) resource. For example, here is
- * a class that uses a semaphore to control access to a pool of items:
+ * <p>信号量通常用于限制可以访问某些（物理或逻辑）资源的线程数量。
+ * 例如，这里有一个使用信号量控制对项目池访问的类：
  *  <pre> {@code
  * class Pool {
  *   private static final int MAX_AVAILABLE = 100;
@@ -63,9 +60,9 @@ import java.util.concurrent.locks.AbstractQueuedSynchronizer;
  *       available.release();
  *   }
  *
- *   // Not a particularly efficient data structure; just for demo
+ *   // 这不是一个特别高效的数据结构；仅用于演示
  *
- *   protected Object[] items = ... whatever kinds of items being managed
+ *   protected Object[] items = ... 无论什么类型的项目被管理
  *   protected boolean[] used = new boolean[MAX_AVAILABLE];
  *
  *   protected synchronized Object getNextAvailableItem() {
@@ -75,7 +72,7 @@ import java.util.concurrent.locks.AbstractQueuedSynchronizer;
  *          return items[i];
  *       }
  *     }
- *     return null; // not reached
+ *     return null; // 不会到达这里
  *   }
  *
  *   protected synchronized boolean markAsUnused(Object item) {
@@ -92,76 +89,47 @@ import java.util.concurrent.locks.AbstractQueuedSynchronizer;
  *   }
  * }}</pre>
  *
- * <p>Before obtaining an item each thread must acquire a permit from
- * the semaphore, guaranteeing that an item is available for use. When
- * the thread has finished with the item it is returned back to the
- * pool and a permit is returned to the semaphore, allowing another
- * thread to acquire that item.  Note that no synchronization lock is
- * held when {@link #acquire} is called as that would prevent an item
- * from being returned to the pool.  The semaphore encapsulates the
- * synchronization needed to restrict access to the pool, separately
- * from any synchronization needed to maintain the consistency of the
- * pool itself.
+ * <p>在获取一个项目之前，每个线程必须从信号量获取一个许可证，保证有一个项目可供使用。
+ * 当线程使用完该项目后，它被返回到池中，并且一个许可证被返回给信号量，允许另一个线程获取该项目。
+ * 注意当调用 {@link #acquire} 时不持有同步锁，因为这会阻止一个项目被返回到池中。
+ * 信号量封装了限制访问池所需的同步，与维护池本身一致性所需的任何同步分开。
  *
- * <p>A semaphore initialized to one, and which is used such that it
- * only has at most one permit available, can serve as a mutual
- * exclusion lock.  This is more commonly known as a <em>binary
- * semaphore</em>, because it only has two states: one permit
- * available, or zero permits available.  When used in this way, the
- * binary semaphore has the property (unlike many {@link java.util.concurrent.locks.Lock}
- * implementations), that the &quot;lock&quot; can be released by a
- * thread other than the owner (as semaphores have no notion of
- * ownership).  This can be useful in some specialized contexts, such
- * as deadlock recovery.
+ * <p>初始化为1的信号量，并且使用方式使其最多只有一个许可证可用，可以作为互斥锁使用。
+ * 这通常被称为<em>二元信号量</em>，因为它只有两种状态：一个许可证可用，或零个许可证可用。
+ * 当以这种方式使用时，二元信号量具有这样的特性（与许多 {@link java.util.concurrent.locks.Lock}实现不同），
+ * 即"锁"可以被除拥有者以外的线程释放（因为信号量没有所有权的概念）。
+ * 这在某些特殊情况下可能很有用，比如死锁恢复。
  *
- * <p> The constructor for this class optionally accepts a
- * <em>fairness</em> parameter. When set false, this class makes no
- * guarantees about the order in which threads acquire permits. In
- * particular, <em>barging</em> is permitted, that is, a thread
- * invoking {@link #acquire} can be allocated a permit ahead of a
- * thread that has been waiting - logically the new thread places itself at
- * the head of the queue of waiting threads. When fairness is set true, the
- * semaphore guarantees that threads invoking any of the {@link
- * #acquire() acquire} methods are selected to obtain permits in the order in
- * which their invocation of those methods was processed
- * (first-in-first-out; FIFO). Note that FIFO ordering necessarily
- * applies to specific internal points of execution within these
- * methods.  So, it is possible for one thread to invoke
- * {@code acquire} before another, but reach the ordering point after
- * the other, and similarly upon return from the method.
- * Also note that the untimed {@link #tryAcquire() tryAcquire} methods do not
- * honor the fairness setting, but will take any permits that are
- * available.
+ * <p>此类的构造函数可选择接受一个<em>公平性</em>参数。
+ * 当设置为false时，该类不保证线程获取许可证的顺序。
+ * 特别是，允许<em>插队</em>，即一个调用 {@link #acquire} 的线程可以在一个已经等待的线程之前被分配许可证 - 从逻辑上讲，新线程将自己放在等待线程队列的头部。
+ * 当公平性设置为true时，信号量保证调用任何 {@link #acquire() acquire} 方法的线程按照这些方法的调用处理顺序被选择获得许可证（先进先出；FIFO）。
+ * 注意，FIFO排序必然适用于这些方法内的特定内部执行点。
+ * 因此，一个线程可能会在另一个线程之前调用 {@code acquire}，但在另一个线程之后到达排序点，并且在方法返回时也是如此。
+ * 还要注意，不受时间限制的 {@link #tryAcquire() tryAcquire} 方法不遵守公平性设置，但会获取任何可用的许可证。
  *
- * <p>Generally, semaphores used to control resource access should be
- * initialized as fair, to ensure that no thread is starved out from
- * accessing a resource. When using semaphores for other kinds of
- * synchronization control, the throughput advantages of non-fair
- * ordering often outweigh fairness considerations.
+ * <p>通常，用于控制资源访问的信号量应初始化为公平的，以确保没有线程会被饿死而无法访问资源。
+ * 当将信号量用于其他类型的同步控制时，非公平排序的吞吐量优势通常超过了公平性考虑。
  *
- * <p>This class also provides convenience methods to {@link
- * #acquire(int) acquire} and {@link #release(int) release} multiple
- * permits at a time.  Beware of the increased risk of indefinite
- * postponement when these methods are used without fairness set true.
+ * <p>此类还提供了方便的方法来一次 {@link #acquire(int) acquire} 和 {@link #release(int) release}多个许可证。
+ * 注意，当在未设置公平性为true的情况下使用这些方法时，存在无限期推迟的风险增加。
  *
- * <p>Memory consistency effects: Actions in a thread prior to calling
- * a "release" method such as {@code release()}
+ * <p>内存一致性影响：线程在调用"释放"方法（如 {@code release()}）之前的操作
  * <a href="package-summary.html#MemoryVisibility"><i>happen-before</i></a>
- * actions following a successful "acquire" method such as {@code acquire()}
- * in another thread.
+ * 另一个线程中成功的"获取"方法（如 {@code acquire()}）之后的操作。
  *
  * @since 1.5
  * @author Doug Lea
  */
 public class Semaphore implements java.io.Serializable {
     private static final long serialVersionUID = -3222578661600680210L;
-    /** All mechanics via AbstractQueuedSynchronizer subclass */
+    /** 所有机制都通过 AbstractQueuedSynchronizer 子类实现 */
     private final Sync sync;
 
     /**
-     * Synchronization implementation for semaphore.  Uses AQS state
-     * to represent permits. Subclassed into fair and nonfair
-     * versions.
+     * 信号量的同步实现。
+     * 使用AQS状态来表示许可证。
+     * 子类化为公平和非公平版本。
      */
     abstract static class Sync extends AbstractQueuedSynchronizer {
         private static final long serialVersionUID = 1192457210091910933L;
@@ -178,6 +146,17 @@ public class Semaphore implements java.io.Serializable {
             for (;;) {
                 int available = getState();
                 int remaining = available - acquires;
+                /**
+                 * TODO:
+                 *  条件分析:
+                 *      1.remaining < 0 ，判断许可证是否剩余。
+                 *          1.1 如果为true，表示没有足够的许可证可用，将会返回负数值，然后从{@link #acquireSharedInterruptibly}方法中进入{@link #doAcquireSharedInterruptibly}方法进行下一步执行。
+                 *          1.2 如果为false，表示有足够的许可证可用。然后执行条件2中的方法compareAndSetState(available, remaining)进一步判断
+                 *      2.compareAndSetState(available, remaining)，cas操作改变状态。
+                 *          2.1 如果为true，表示许可证获取成功，返回剩余的许可证数量。
+                 *          2.2 如果为false，表示许可证获取失败，可能是因为其他线程已经修改了状态，此时重新自旋进行尝试。
+                 *
+                 */
                 if (remaining < 0 ||
                     compareAndSetState(available, remaining))
                     return remaining;
@@ -190,6 +169,12 @@ public class Semaphore implements java.io.Serializable {
                 int next = current + releases;
                 if (next < current) // overflow
                     throw new Error("Maximum permit count exceeded");
+                /**
+                 * TODO:
+                 *  1.如果CAS改变状态成功，返回true，表示许可证释放成功。
+                 *  2.如果CAS改变状态失败，表示许可证释放失败，可能是因为其他线程已经修改了状态，此时重新自旋进行尝试。
+                 *    因为释放许可证的线程一定都会返回true，则返回到{@link #releaseShared}方法中时，一定都会执行{@link #doReleaseShared()}方法唤醒后继线程。
+                 */
                 if (compareAndSetState(current, next))
                     return true;
             }
@@ -216,12 +201,13 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * NonFair version
+     * 非公平版本
      */
     static final class NonfairSync extends Sync {
         private static final long serialVersionUID = -2694183684443567898L;
 
         NonfairSync(int permits) {
+            // permits 即 state
             super(permits);
         }
 
@@ -231,7 +217,7 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Fair version
+     * 公平版本
      */
     static final class FairSync extends Sync {
         private static final long serialVersionUID = 2014338818796000944L;
@@ -254,155 +240,117 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Creates a {@code Semaphore} with the given number of
-     * permits and nonfair fairness setting.
+     * 创建一个具有给定许可数量和非公平设置的 {@code Semaphore}。
      *
-     * @param permits the initial number of permits available.
-     *        This value may be negative, in which case releases
-     *        must occur before any acquires will be granted.
+     * @param permits 初始可用的许可数量。
+     *                该值可以为负数，此时必须先发生释放操作，然后才能授予任何获取操作。
      */
     public Semaphore(int permits) {
         sync = new NonfairSync(permits);
     }
 
     /**
-     * Creates a {@code Semaphore} with the given number of
-     * permits and the given fairness setting.
+     * 创建一个具有给定许可数量和给定公平性设置的 {@code Semaphore}。
      *
-     * @param permits the initial number of permits available.
-     *        This value may be negative, in which case releases
-     *        must occur before any acquires will be granted.
-     * @param fair {@code true} if this semaphore will guarantee
-     *        first-in first-out granting of permits under contention,
-     *        else {@code false}
+     * @param permits 初始可用的许可数量。
+     *                该值可能为负数，此时必须先发生释放操作，然后才能授予任何获取操作。
+     * @param fair {@code true} 如果此信号量将保证在竞争下按照先进先出顺序授予许可，否则为 {@code false}
      */
     public Semaphore(int permits, boolean fair) {
         sync = fair ? new FairSync(permits) : new NonfairSync(permits);
     }
 
     /**
-     * Acquires a permit from this semaphore, blocking until one is
-     * available, or the thread is {@linkplain Thread#interrupt interrupted}.
+     * 从该信号量获取一个许可，阻塞直到有许可可用，
+     * 或者线程被{@linkplain Thread#interrupt 中断}。
      *
-     * <p>Acquires a permit, if one is available and returns immediately,
-     * reducing the number of available permits by one.
+     * <p>如果有许可可用，则获取一个许可并立即返回，将可用许可的数量减一。
      *
-     * <p>If no permit is available then the current thread becomes
-     * disabled for thread scheduling purposes and lies dormant until
-     * one of two things happens:
+     * <p>如果没有许可可用，则当前线程将被禁用以进行线程调度，并处于休眠状态，直到发生以下两种情况之一：
      * <ul>
-     * <li>Some other thread invokes the {@link #release} method for this
-     * semaphore and the current thread is next to be assigned a permit; or
-     * <li>Some other thread {@linkplain Thread#interrupt interrupts}
-     * the current thread.
+     * <li>某个其他线程为此信号量调用{@link #release}方法，且当前线程是下一个被分配许可的线程；或
+     * <li>某个其他线程{@linkplain Thread#interrupt 中断}当前线程。
      * </ul>
      *
-     * <p>If the current thread:
+     * <p>如果当前线程：
      * <ul>
-     * <li>has its interrupted status set on entry to this method; or
-     * <li>is {@linkplain Thread#interrupt interrupted} while waiting
-     * for a permit,
+     * <li>在进入此方法时已设置其中断状态；或
+     * <li>在等待许可时被{@linkplain Thread#interrupt 中断}，
      * </ul>
-     * then {@link InterruptedException} is thrown and the current thread's
-     * interrupted status is cleared.
+     * 则抛出{@link InterruptedException}，并清除当前线程的中断状态。
      *
-     * @throws InterruptedException if the current thread is interrupted
+     * @throws InterruptedException 如果当前线程被中断
      */
     public void acquire() throws InterruptedException {
         sync.acquireSharedInterruptibly(1);
     }
 
     /**
-     * Acquires a permit from this semaphore, blocking until one is
-     * available.
+     * 从该信号量获取一个许可，阻塞直到有许可可用。
      *
-     * <p>Acquires a permit, if one is available and returns immediately,
-     * reducing the number of available permits by one.
+     * <p>如果有许可可用，则获取一个许可并立即返回，将可用许可的数量减一。
      *
-     * <p>If no permit is available then the current thread becomes
-     * disabled for thread scheduling purposes and lies dormant until
-     * some other thread invokes the {@link #release} method for this
-     * semaphore and the current thread is next to be assigned a permit.
+     * <p>如果没有许可可用，则当前线程将被禁用以进行线程调度，并处于休眠状态，直到某个其他线程为此信号量调用
+     * {@link #release}方法，且当前线程是下一个被分配许可的线程。
      *
-     * <p>If the current thread is {@linkplain Thread#interrupt interrupted}
-     * while waiting for a permit then it will continue to wait, but the
-     * time at which the thread is assigned a permit may change compared to
-     * the time it would have received the permit had no interruption
-     * occurred.  When the thread does return from this method its interrupt
-     * status will be set.
+     * <p>如果当前线程在等待许可时被{@linkplain Thread#interrupt 中断}，它将继续等待，
+     * 但获得许可的时间可能会与没有发生中断时获得许可的时间相比有所变化。
+     * 当线程从此方法返回时，其中断状态将被设置。
      */
     public void acquireUninterruptibly() {
         sync.acquireShared(1);
     }
 
     /**
-     * Acquires a permit from this semaphore, only if one is available at the
-     * time of invocation.
+     * 从该信号量获取一个许可，但仅当调用时有许可可用。
      *
-     * <p>Acquires a permit, if one is available and returns immediately,
-     * with the value {@code true},
-     * reducing the number of available permits by one.
+     * <p>如果有许可可用，则获取一个许可并立即返回，
+     * 返回值为 {@code true}，将可用许可的数量减一。
      *
-     * <p>If no permit is available then this method will return
-     * immediately with the value {@code false}.
+     * <p>如果没有许可可用，则此方法将立即返回值 {@code false}。
      *
-     * <p>Even when this semaphore has been set to use a
-     * fair ordering policy, a call to {@code tryAcquire()} <em>will</em>
-     * immediately acquire a permit if one is available, whether or not
-     * other threads are currently waiting.
-     * This &quot;barging&quot; behavior can be useful in certain
-     * circumstances, even though it breaks fairness. If you want to honor
-     * the fairness setting, then use
-     * {@link #tryAcquire(long, TimeUnit) tryAcquire(0, TimeUnit.SECONDS) }
-     * which is almost equivalent (it also detects interruption).
+     * <p>即使此信号量已被设置为使用公平排序策略，
+     * 对 {@code tryAcquire()} 的调用 <em>将会</em>在有许可可用时立即获取许可，
+     * 无论其他线程当前是否正在等待。
+     * 这种"插队"行为在某些情况下可能很有用，尽管它破坏了公平性。
+     * 如果你想遵守公平性设置，请使用
+     * {@link #tryAcquire(long, TimeUnit) tryAcquire(0, TimeUnit.SECONDS) }，
+     * 它几乎等效（它还能检测中断）。
      *
-     * @return {@code true} if a permit was acquired and {@code false}
-     *         otherwise
+     * @return {@code true} 如果获取了许可，否则为 {@code false}
      */
     public boolean tryAcquire() {
         return sync.nonfairTryAcquireShared(1) >= 0;
     }
 
     /**
-     * Acquires a permit from this semaphore, if one becomes available
-     * within the given waiting time and the current thread has not
-     * been {@linkplain Thread#interrupt interrupted}.
+     * 如果在给定的等待时间内有许可证可用且当前线程未被{@linkplain Thread#interrupt 中断}，则从该信号量获取一个许可证。
      *
-     * <p>Acquires a permit, if one is available and returns immediately,
-     * with the value {@code true},
-     * reducing the number of available permits by one.
+     * <p>如果有许可证可用，则获取一个许可证并立即返回，返回值为 {@code true}，将可用许可证的数量减一。
      *
-     * <p>If no permit is available then the current thread becomes
-     * disabled for thread scheduling purposes and lies dormant until
-     * one of three things happens:
+     * <p>如果没有许可证可用，则当前线程将被禁用以进行线程调度，并处于休眠状态，直到发生以下三种情况之一：
      * <ul>
-     * <li>Some other thread invokes the {@link #release} method for this
-     * semaphore and the current thread is next to be assigned a permit; or
-     * <li>Some other thread {@linkplain Thread#interrupt interrupts}
-     * the current thread; or
-     * <li>The specified waiting time elapses.
+     * <li>某个其他线程为此信号量调用 {@link #release} 方法，且当前线程是下一个被分配许可证的线程；或
+     * <li>某个其他线程 {@linkplain Thread#interrupt 中断}当前线程；或
+     * <li>指定的等待时间已过。
      * </ul>
      *
-     * <p>If a permit is acquired then the value {@code true} is returned.
+     * <p>如果获取了许可证，则返回值 {@code true}。
      *
-     * <p>If the current thread:
+     * <p>如果当前线程：
      * <ul>
-     * <li>has its interrupted status set on entry to this method; or
-     * <li>is {@linkplain Thread#interrupt interrupted} while waiting
-     * to acquire a permit,
+     * <li>在进入此方法时已设置其中断状态；或
+     * <li>在等待获取许可证时被 {@linkplain Thread#interrupt 中断}，
      * </ul>
-     * then {@link InterruptedException} is thrown and the current thread's
-     * interrupted status is cleared.
+     * 则抛出 {@link InterruptedException}，并清除当前线程的中断状态。
      *
-     * <p>If the specified waiting time elapses then the value {@code false}
-     * is returned.  If the time is less than or equal to zero, the method
-     * will not wait at all.
+     * <p>如果指定的等待时间已过，则返回值 {@code false}。
+     * 如果时间小于或等于零，则该方法根本不会等待。
      *
-     * @param timeout the maximum time to wait for a permit
-     * @param unit the time unit of the {@code timeout} argument
-     * @return {@code true} if a permit was acquired and {@code false}
-     *         if the waiting time elapsed before a permit was acquired
-     * @throws InterruptedException if the current thread is interrupted
+     * @param timeout 等待许可证的最长时间
+     * @param unit {@code timeout} 参数的时间单位
+     * @return {@code true} 如果获取了许可证，{@code false}如果在获取许可证之前等待时间已过
+     * @throws InterruptedException 如果当前线程被中断
      */
     public boolean tryAcquire(long timeout, TimeUnit unit)
         throws InterruptedException {
@@ -410,57 +358,43 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Releases a permit, returning it to the semaphore.
+     * 释放一个许可证，将其返回给信号量。
      *
-     * <p>Releases a permit, increasing the number of available permits by
-     * one.  If any threads are trying to acquire a permit, then one is
-     * selected and given the permit that was just released.  That thread
-     * is (re)enabled for thread scheduling purposes.
+     * <p>释放一个许可证，使可用许可证的数量增加一个。
+     * 如果有线程正在尝试获取许可证，那么会选择一个线程并给予刚刚释放的许可证。该线程将被（重新）启用以进行线程调度。
      *
-     * <p>There is no requirement that a thread that releases a permit must
-     * have acquired that permit by calling {@link #acquire}.
-     * Correct usage of a semaphore is established by programming convention
-     * in the application.
+     * <p>线程释放许可证并不要求必须通过调用 {@link #acquire}获取过该许可证。
+     * 信号量的正确使用是通过应用程序中的编程约定来确立的。
      */
     public void release() {
         sync.releaseShared(1);
     }
 
     /**
-     * Acquires the given number of permits from this semaphore,
-     * blocking until all are available,
-     * or the thread is {@linkplain Thread#interrupt interrupted}.
+     * 从该信号量获取给定数量的许可证，阻塞直到所有许可证都可用，
+     * 或者线程被{@linkplain Thread#interrupt 中断}。
      *
-     * <p>Acquires the given number of permits, if they are available,
-     * and returns immediately, reducing the number of available permits
-     * by the given amount.
+     * <p>如果许可证可用，则获取给定数量的许可证，并立即返回，将可用许可证的数量减少指定的数量。
      *
-     * <p>If insufficient permits are available then the current thread becomes
-     * disabled for thread scheduling purposes and lies dormant until
-     * one of two things happens:
+     * <p>如果可用许可证不足，则当前线程会被禁用以进行线程调度，并处于休眠状态，直到发生以下两种情况之一：
      * <ul>
-     * <li>Some other thread invokes one of the {@link #release() release}
-     * methods for this semaphore, the current thread is next to be assigned
-     * permits and the number of available permits satisfies this request; or
-     * <li>Some other thread {@linkplain Thread#interrupt interrupts}
-     * the current thread.
+     * <li>某个其他线程为此信号量调用{@link #release() release}方法之一，
+     * 当前线程是下一个被分配许可证的线程，且可用许可证数量满足此请求；或
+     * <li>某个其他线程{@linkplain Thread#interrupt 中断}当前线程。
      * </ul>
      *
-     * <p>If the current thread:
+     * <p>如果当前线程：
      * <ul>
-     * <li>has its interrupted status set on entry to this method; or
-     * <li>is {@linkplain Thread#interrupt interrupted} while waiting
-     * for a permit,
+     * <li>在进入此方法时已设置其中断状态；或
+     * <li>在等待许可证时被{@linkplain Thread#interrupt 中断}，
      * </ul>
-     * then {@link InterruptedException} is thrown and the current thread's
-     * interrupted status is cleared.
-     * Any permits that were to be assigned to this thread are instead
-     * assigned to other threads trying to acquire permits, as if
-     * permits had been made available by a call to {@link #release()}.
+     * 则抛出{@link InterruptedException}，并清除当前线程的中断状态。
+     * 原本要分配给该线程的许可证将改为分配给其他尝试获取许可证的线程，
+     * 就像通过调用{@link #release()}使许可证变得可用一样。
      *
-     * @param permits the number of permits to acquire
-     * @throws InterruptedException if the current thread is interrupted
-     * @throws IllegalArgumentException if {@code permits} is negative
+     * @param permits 要获取的许可证数量
+     * @throws InterruptedException 如果当前线程被中断
+     * @throws IllegalArgumentException 如果{@code permits}为负数
      */
     public void acquire(int permits) throws InterruptedException {
         if (permits < 0) throw new IllegalArgumentException();
@@ -468,26 +402,19 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Acquires the given number of permits from this semaphore,
-     * blocking until all are available.
+     * 从该信号量获取给定数量的许可证，阻塞直到所有许可证都可用。
      *
-     * <p>Acquires the given number of permits, if they are available,
-     * and returns immediately, reducing the number of available permits
-     * by the given amount.
+     * <p>如果许可证可用，则获取给定数量的许可证，并立即返回，将可用许可证的数量减少指定的数量。
      *
-     * <p>If insufficient permits are available then the current thread becomes
-     * disabled for thread scheduling purposes and lies dormant until
-     * some other thread invokes one of the {@link #release() release}
-     * methods for this semaphore, the current thread is next to be assigned
-     * permits and the number of available permits satisfies this request.
+     * <p>如果可用许可证不足，则当前线程会被禁用以进行线程调度，并处于休眠状态，
+     * 直到某个其他线程为此信号量调用{@link #release() release}方法之一，
+     * 当前线程是下一个被分配许可证的线程，且可用许可证数量满足此请求。
      *
-     * <p>If the current thread is {@linkplain Thread#interrupt interrupted}
-     * while waiting for permits then it will continue to wait and its
-     * position in the queue is not affected.  When the thread does return
-     * from this method its interrupt status will be set.
+     * <p>如果当前线程在等待许可证时被{@linkplain Thread#interrupt 中断}，
+     * 它将继续等待，其在队列中的位置不受影响。当线程确实从此方法返回时，其中断状态将被设置。
      *
-     * @param permits the number of permits to acquire
-     * @throws IllegalArgumentException if {@code permits} is negative
+     * @param permits 要获取的许可证数量
+     * @throws IllegalArgumentException 如果{@code permits}为负数
      */
     public void acquireUninterruptibly(int permits) {
         if (permits < 0) throw new IllegalArgumentException();
@@ -495,31 +422,22 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Acquires the given number of permits from this semaphore, only
-     * if all are available at the time of invocation.
+     * 从该信号量获取给定数量的许可证，但仅当调用时所有许可证都可用。
      *
-     * <p>Acquires the given number of permits, if they are available, and
-     * returns immediately, with the value {@code true},
-     * reducing the number of available permits by the given amount.
+     * <p>如果许可证可用，则获取给定数量的许可证并立即返回，返回值为 {@code true}，将可用许可证的数量减少指定的数量。
      *
-     * <p>If insufficient permits are available then this method will return
-     * immediately with the value {@code false} and the number of available
-     * permits is unchanged.
+     * <p>如果可用许可证不足，则此方法将立即返回值 {@code false}，且可用许可证数量不变。
      *
-     * <p>Even when this semaphore has been set to use a fair ordering
-     * policy, a call to {@code tryAcquire} <em>will</em>
-     * immediately acquire a permit if one is available, whether or
-     * not other threads are currently waiting.  This
-     * &quot;barging&quot; behavior can be useful in certain
-     * circumstances, even though it breaks fairness. If you want to
-     * honor the fairness setting, then use {@link #tryAcquire(int,
-     * long, TimeUnit) tryAcquire(permits, 0, TimeUnit.SECONDS) }
-     * which is almost equivalent (it also detects interruption).
+     * <p>即使此信号量已被设置为使用公平排序策略，
+     * 对 {@code tryAcquire} 的调用 <em>将会</em>在有许可证可用时立即获取许可证，无论其他线程当前是否正在等待。
+     * 这种&quot;插队&quot; 行为在某些情况下可能很有用，尽管它破坏了公平性。
+     * 如果你想遵守公平性设置，则使用 {@link #tryAcquire(int, long, TimeUnit)
+     * tryAcquire(permits, 0, TimeUnit.SECONDS) }，
+     * 它几乎等效（它还能检测中断）。
      *
-     * @param permits the number of permits to acquire
-     * @return {@code true} if the permits were acquired and
-     *         {@code false} otherwise
-     * @throws IllegalArgumentException if {@code permits} is negative
+     * @param permits 要获取的许可证数量
+     * @return {@code true} 如果获取了许可证，{@code false} 如果未获取
+     * @throws IllegalArgumentException 如果 {@code permits} 为负数
      */
     public boolean tryAcquire(int permits) {
         if (permits < 0) throw new IllegalArgumentException();
@@ -527,54 +445,40 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Acquires the given number of permits from this semaphore, if all
-     * become available within the given waiting time and the current
-     * thread has not been {@linkplain Thread#interrupt interrupted}.
+     * 如果在给定的等待时间内所有许可证都变得可用，且当前线程未被{@linkplain Thread#interrupt 中断}，则从该信号量获取给定数量的许可证。
      *
-     * <p>Acquires the given number of permits, if they are available and
-     * returns immediately, with the value {@code true},
-     * reducing the number of available permits by the given amount.
+     * <p>如果许可证可用，则获取给定数量的许可证，并立即返回，返回值为 {@code true}，将可用许可证的数量减少指定的数量。
      *
-     * <p>If insufficient permits are available then
-     * the current thread becomes disabled for thread scheduling
-     * purposes and lies dormant until one of three things happens:
+     * <p>如果可用许可证不足，则当前线程会被禁用以进行线程调度，并处于休眠状态，直到发生以下三种情况之一：
      * <ul>
-     * <li>Some other thread invokes one of the {@link #release() release}
-     * methods for this semaphore, the current thread is next to be assigned
-     * permits and the number of available permits satisfies this request; or
-     * <li>Some other thread {@linkplain Thread#interrupt interrupts}
-     * the current thread; or
-     * <li>The specified waiting time elapses.
+     * <li>某个其他线程为此信号量调用 {@link #release() release}方法之一，
+     * 当前线程是下一个被分配许可证的线程，且可用许可证数量满足此请求；或
+     * <li>某个其他线程 {@linkplain Thread#interrupt 中断}当前线程；或
+     * <li>指定的等待时间已过。
      * </ul>
      *
-     * <p>If the permits are acquired then the value {@code true} is returned.
+     * <p>如果获取了许可证，则返回值 {@code true}。
      *
-     * <p>If the current thread:
+     * <p>如果当前线程：
      * <ul>
-     * <li>has its interrupted status set on entry to this method; or
-     * <li>is {@linkplain Thread#interrupt interrupted} while waiting
-     * to acquire the permits,
+     * <li>在进入此方法时已设置其中断状态；或
+     * <li>在等待获取许可证时被 {@linkplain Thread#interrupt 中断}，
      * </ul>
-     * then {@link InterruptedException} is thrown and the current thread's
-     * interrupted status is cleared.
-     * Any permits that were to be assigned to this thread, are instead
-     * assigned to other threads trying to acquire permits, as if
-     * the permits had been made available by a call to {@link #release()}.
+     * 则抛出 {@link InterruptedException}，并清除当前线程的中断状态。
+     * 原本要分配给该线程的许可证将改为分配给其他尝试获取许可证的线程，
+     * 就像通过调用 {@link #release()} 使许可证变得可用一样。
      *
-     * <p>If the specified waiting time elapses then the value {@code false}
-     * is returned.  If the time is less than or equal to zero, the method
-     * will not wait at all.  Any permits that were to be assigned to this
-     * thread, are instead assigned to other threads trying to acquire
-     * permits, as if the permits had been made available by a call to
-     * {@link #release()}.
+     * <p>如果指定的等待时间已过，则返回值 {@code false}。
+     * 如果时间小于或等于零，则该方法根本不会等待。
+     * 原本要分配给该线程的许可证将改为分配给其他尝试获取许可证的线程，
+     * 就像通过调用 {@link #release()} 使许可证变得可用一样。
      *
-     * @param permits the number of permits to acquire
-     * @param timeout the maximum time to wait for the permits
-     * @param unit the time unit of the {@code timeout} argument
-     * @return {@code true} if all permits were acquired and {@code false}
-     *         if the waiting time elapsed before all permits were acquired
-     * @throws InterruptedException if the current thread is interrupted
-     * @throws IllegalArgumentException if {@code permits} is negative
+     * @param permits 要获取的许可证数量
+     * @param timeout 等待许可证的最长时间
+     * @param unit {@code timeout} 参数的时间单位
+     * @return {@code true} 如果获取了所有许可证，{@code false}如果在获取所有许可证之前等待时间已过
+     * @throws InterruptedException 如果当前线程被中断
+     * @throws IllegalArgumentException 如果 {@code permits} 为负数
      */
     public boolean tryAcquire(int permits, long timeout, TimeUnit unit)
         throws InterruptedException {
@@ -583,26 +487,19 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Releases the given number of permits, returning them to the semaphore.
+     * 释放给定数量的许可证，将它们返回给信号量。
      *
-     * <p>Releases the given number of permits, increasing the number of
-     * available permits by that amount.
-     * If any threads are trying to acquire permits, then one
-     * is selected and given the permits that were just released.
-     * If the number of available permits satisfies that thread's request
-     * then that thread is (re)enabled for thread scheduling purposes;
-     * otherwise the thread will wait until sufficient permits are available.
-     * If there are still permits available
-     * after this thread's request has been satisfied, then those permits
-     * are assigned in turn to other threads trying to acquire permits.
+     * <p>释放给定数量的许可证，使可用许可证的数量增加相应的数量。
+     * 如果有线程正在尝试获取许可证，则会选择一个线程，并给予刚刚释放的许可证。
+     * 如果可用许可证的数量满足该线程的请求，则该线程会被（重新）启用以进行线程调度；
+     * 否则，线程将等待直到有足够的许可证可用。
+     * 如果在满足这个线程的请求后仍有许可证可用，那么这些许可证将依次分配给其他尝试获取许可证的线程。
      *
-     * <p>There is no requirement that a thread that releases a permit must
-     * have acquired that permit by calling {@link Semaphore#acquire acquire}.
-     * Correct usage of a semaphore is established by programming convention
-     * in the application.
+     * <p>线程释放许可证并不要求必须通过调用 {@link Semaphore#acquire acquire}获取过该许可证。
+     * 信号量的正确使用是通过应用程序中的编程约定来确立的。
      *
-     * @param permits the number of permits to release
-     * @throws IllegalArgumentException if {@code permits} is negative
+     * @param permits 要释放的许可证数量
+     * @throws IllegalArgumentException 如果 {@code permits} 为负数
      */
     public void release(int permits) {
         if (permits < 0) throw new IllegalArgumentException();
@@ -610,34 +507,32 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Returns the current number of permits available in this semaphore.
+     * 返回此信号量当前可用的许可证数量。
      *
-     * <p>This method is typically used for debugging and testing purposes.
+     * <p>此方法通常用于调试和测试目的。
      *
-     * @return the number of permits available in this semaphore
+     * @return 此信号量中可用的许可证数量
      */
     public int availablePermits() {
         return sync.getPermits();
     }
 
     /**
-     * Acquires and returns all permits that are immediately available.
+     * 获取并返回所有立即可用的许可证。
      *
-     * @return the number of permits acquired
+     * @return 获取的许可证数量
      */
     public int drainPermits() {
         return sync.drainPermits();
     }
 
     /**
-     * Shrinks the number of available permits by the indicated
-     * reduction. This method can be useful in subclasses that use
-     * semaphores to track resources that become unavailable. This
-     * method differs from {@code acquire} in that it does not block
-     * waiting for permits to become available.
+     * 将可用许可证的数量减少指定的减少量。
+     * 这个方法对于使用信号量跟踪变得不可用的资源的子类很有用。
+     * 这个方法与{@code acquire}的区别在于它不会阻塞等待许可证变得可用。
      *
-     * @param reduction the number of permits to remove
-     * @throws IllegalArgumentException if {@code reduction} is negative
+     * @param reduction 要移除的许可证数量
+     * @throws IllegalArgumentException 如果{@code reduction}为负数
      */
     protected void reducePermits(int reduction) {
         if (reduction < 0) throw new IllegalArgumentException();
@@ -645,61 +540,53 @@ public class Semaphore implements java.io.Serializable {
     }
 
     /**
-     * Returns {@code true} if this semaphore has fairness set true.
+     * 如果此信号量的公平性被设置为 true，则返回 {@code true}。
      *
-     * @return {@code true} if this semaphore has fairness set true
+     * @return {@code true} 如果此信号量的公平性被设置为 true
      */
     public boolean isFair() {
         return sync instanceof FairSync;
     }
 
     /**
-     * Queries whether any threads are waiting to acquire. Note that
-     * because cancellations may occur at any time, a {@code true}
-     * return does not guarantee that any other thread will ever
-     * acquire.  This method is designed primarily for use in
-     * monitoring of the system state.
+     * 查询是否有线程正在等待获取。
+     * 注意，由于取消可能随时发生，{@code true}的返回值并不保证任何其他线程将最终获取到。
+     * 此方法主要用于监控系统状态。
      *
-     * @return {@code true} if there may be other threads waiting to
-     *         acquire the lock
+     * @return {@code true} 如果可能有其他线程正在等待获取锁
      */
     public final boolean hasQueuedThreads() {
         return sync.hasQueuedThreads();
     }
 
     /**
-     * Returns an estimate of the number of threads waiting to acquire.
-     * The value is only an estimate because the number of threads may
-     * change dynamically while this method traverses internal data
-     * structures.  This method is designed for use in monitoring of the
-     * system state, not for synchronization control.
+     * 返回等待获取的线程数量的估计值。
+     * 该值只是一个估计，因为在此方法遍历内部数据结构时，线程数量可能会动态变化。
+     * 此方法设计用于监控系统状态，而不是用于同步控制。
      *
-     * @return the estimated number of threads waiting for this lock
+     * @return 估计的等待此锁的线程数量
      */
     public final int getQueueLength() {
         return sync.getQueueLength();
     }
 
     /**
-     * Returns a collection containing threads that may be waiting to acquire.
-     * Because the actual set of threads may change dynamically while
-     * constructing this result, the returned collection is only a best-effort
-     * estimate.  The elements of the returned collection are in no particular
-     * order.  This method is designed to facilitate construction of
-     * subclasses that provide more extensive monitoring facilities.
+     * 返回一个包含可能正在等待获取的线程的集合。
+     * 由于在构造此结果时实际线程集可能会动态变化，因此返回的集合只是一个尽力而为的估计。
+     * 返回集合中的元素没有特定的顺序。
+     * 此方法设计用于便于构建提供更广泛监控功能的子类。
      *
-     * @return the collection of threads
+     * @return 线程集合
      */
     protected Collection<Thread> getQueuedThreads() {
         return sync.getQueuedThreads();
     }
 
     /**
-     * Returns a string identifying this semaphore, as well as its state.
-     * The state, in brackets, includes the String {@code "Permits ="}
-     * followed by the number of permits.
+     * 返回标识此信号量及其状态的字符串。
+     * 状态（在方括号内）包括字符串 {@code "Permits ="}，后跟许可证的数量。
      *
-     * @return a string identifying this semaphore, as well as its state
+     * @return 标识此信号量及其状态的字符串
      */
     public String toString() {
         return super.toString() + "[Permits = " + sync.getPermits() + "]";

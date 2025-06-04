@@ -627,11 +627,11 @@ public abstract class AbstractQueuedSynchronizer
                  * TODO:
                  *  waitStatus初始值为0，这是一种默认状态，该状态的节点可能会在某一时刻转为其他状态，是一种中间状态。
                  *      1.在{@link #shouldParkAfterFailedAcquire}方法中，当前线程在阻塞之前，需要将前驱节点的waitStatus(可能是0)设置为SIGNAL状态
-                 *      2.在该方法中，如果正在操作的第一个有效节点的waitStatus为SIGNAL状态，则表示该节点的后继节点需要被唤醒。
+                 *      2.在该方法中，如果正在操作的虚头节点的waitStatus为SIGNAL状态，则表示该节点的后继节点需要被唤醒。
                  *        首先使用CAS操作将该节点的waitStatus从SIGNAL状态设置为0，改为默认状态0。成功后，调用unparkSuccessor方法唤醒后继节点。失败后，则需要继续自旋重复操作。
                  *        疑问:为什么要将waitStatus从SIGNAL状态设置为0呢？
                  *        回答:因为在唤醒后继节点后，当前节点不再需要发出信号，所以将其状态重置为默认状态0。这并且也是一种并发修改的策略，避免其他线程同时操作该节点时出现问题。
-                 *      3.如果正在操作的第一个有效节点的waitStatus为0状态，说明h的后继所代表的线程已经被唤醒或即将被唤醒，需要继续传播信号到下一个节点。
+                 *      3.如果正在操作的虚头节点的waitStatus为0状态，说明h的后继所代表的线程已经被唤醒或即将被唤醒，需要继续传播信号到下一个节点。
                  *        疑问:为啥说h的后继所代表的线程已经被唤醒或即将被唤醒呢？
                  *        回答:在{@link #unparkSuccessor}方法中，在唤醒后继节点之前，首先会将h的waitStatus状态设置为0，然后调用LockSupport.unpark(h.next.thread)唤醒后继节点。
                  *

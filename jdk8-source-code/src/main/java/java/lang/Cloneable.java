@@ -26,26 +26,19 @@
 package java.lang;
 
 /**
- * A class implements the <code>Cloneable</code> interface to
- * indicate to the {@link java.lang.Object#clone()} method that it
- * is legal for that method to make a
- * field-for-field copy of instances of that class.
+ * 一个类实现<code>Cloneable</code>接口是为了向{@link java.lang.Object#clone()}方法表明允许该方法对该类的实例进行逐字段复制。
  * <p>
- * Invoking Object's clone method on an instance that does not implement the
- * <code>Cloneable</code> interface results in the exception
- * <code>CloneNotSupportedException</code> being thrown.
+ * 在未实现<code>Cloneable</code>接口的实例上调用Object的clone方法将导致抛出异常
+ * <code>CloneNotSupportedException</code>。
  * <p>
- * By convention, classes that implement this interface should override
- * <tt>Object.clone</tt> (which is protected) with a public method.
- * See {@link java.lang.Object#clone()} for details on overriding this
- * method.
+ * 按照惯例，实现此接口的类应该用公共方法重写<tt>Object.clone</tt>（它是受保护的）。
+ * 有关重写此方法的详细信息，请参见{@link java.lang.Object#clone()}。
  * <p>
- * Note that this interface does <i>not</i> contain the <tt>clone</tt> method.
- * Therefore, it is not possible to clone an object merely by virtue of the
- * fact that it implements this interface.  Even if the clone method is invoked
- * reflectively, there is no guarantee that it will succeed.
+ * 请注意，此接口<i>不</i>包含<tt>clone</tt>方法。
+ * 因此，仅仅通过实现此接口而克隆对象是不可能的。
+ * 即使通过反射调用clone方法，也无法保证它会成功。
  *
- * @author  unascribed
+ * @author  未署名
  * @see     java.lang.CloneNotSupportedException
  * @see     java.lang.Object#clone()
  * @since   JDK1.0

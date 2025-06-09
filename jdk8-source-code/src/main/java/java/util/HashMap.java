@@ -38,92 +38,60 @@ import java.util.function.Function;
 import sun.misc.SharedSecrets;
 
 /**
- * Hash table based implementation of the <tt>Map</tt> interface.  This
- * implementation provides all of the optional map operations, and permits
- * <tt>null</tt> values and the <tt>null</tt> key.  (The <tt>HashMap</tt>
- * class is roughly equivalent to <tt>Hashtable</tt>, except that it is
- * unsynchronized and permits nulls.)  This class makes no guarantees as to
- * the order of the map; in particular, it does not guarantee that the order
- * will remain constant over time.
+ * 基于哈希表的Map接口实现。这个实现提供了所有可选的映射操作，并且允许
+ * <tt>null</tt>值和<tt>null</tt>键。（<tt>HashMap</tt>类大致等同于
+ * <tt>Hashtable</tt>，不同之处在于它是非同步的并且允许null值。）这个类
+ * 不保证映射的顺序；特别是，它不保证该顺序随时间保持不变。
  *
- * <p>This implementation provides constant-time performance for the basic
- * operations (<tt>get</tt> and <tt>put</tt>), assuming the hash function
- * disperses the elements properly among the buckets.  Iteration over
- * collection views requires time proportional to the "capacity" of the
- * <tt>HashMap</tt> instance (the number of buckets) plus its size (the number
- * of key-value mappings).  Thus, it's very important not to set the initial
- * capacity too high (or the load factor too low) if iteration performance is
- * important.
+ * <p>该实现为基本操作（<tt>get</tt>和<tt>put</tt>）提供了常量时间的性能，
+ * 假设哈希函数将元素正确地分散在桶中。对集合视图的迭代需要的时间与<tt>HashMap</tt>
+ * 实例的"容量"（桶的数量）加上其大小（键值映射的数量）成正比。因此，如果迭代性能
+ * 很重要，则不要将初始容量设置得过高（或负载因子设置得过低）。
  *
- * <p>An instance of <tt>HashMap</tt> has two parameters that affect its
- * performance: <i>initial capacity</i> and <i>load factor</i>.  The
- * <i>capacity</i> is the number of buckets in the hash table, and the initial
- * capacity is simply the capacity at the time the hash table is created.  The
- * <i>load factor</i> is a measure of how full the hash table is allowed to
- * get before its capacity is automatically increased.  When the number of
- * entries in the hash table exceeds the product of the load factor and the
- * current capacity, the hash table is <i>rehashed</i> (that is, internal data
- * structures are rebuilt) so that the hash table has approximately twice the
- * number of buckets.
+ * <p><tt>HashMap</tt>实例有两个参数影响其性能：<i>初始容量</i>和<i>负载因子</i>。
+ * <i>容量</i>是哈希表中桶的数量，初始容量只是哈希表创建时的容量。<i>负载因子</i>
+ * 是哈希表在其容量自动增加之前允许达到的满度的度量。当哈希表中的条目数超过负载因子
+ * 和当前容量的乘积时，哈希表会<i>重新哈希</i>（即，内部数据结构会重建），使得哈希表
+ * 具有大约两倍的桶数。
  *
- * <p>As a general rule, the default load factor (.75) offers a good
- * tradeoff between time and space costs.  Higher values decrease the
- * space overhead but increase the lookup cost (reflected in most of
- * the operations of the <tt>HashMap</tt> class, including
- * <tt>get</tt> and <tt>put</tt>).  The expected number of entries in
- * the map and its load factor should be taken into account when
- * setting its initial capacity, so as to minimize the number of
- * rehash operations.  If the initial capacity is greater than the
- * maximum number of entries divided by the load factor, no rehash
- * operations will ever occur.
+ * <p>作为一般规则，默认负载因子（0.75）在时间和空间成本之间提供了很好的平衡。
+ * 较高的值会减少空间开销但增加查找成本（体现在<tt>HashMap</tt>类的大多数操作中，
+ * 包括<tt>get</tt>和<tt>put</tt>）。在设置其初始容量时，应考虑映射中的预期条目数
+ * 及其负载因子，以最小化重新哈希操作的次数。如果初始容量大于最大条目数除以负载因子，
+ * 则永远不会发生重新哈希操作。
  *
- * <p>If many mappings are to be stored in a <tt>HashMap</tt>
- * instance, creating it with a sufficiently large capacity will allow
- * the mappings to be stored more efficiently than letting it perform
- * automatic rehashing as needed to grow the table.  Note that using
- * many keys with the same {@code hashCode()} is a sure way to slow
- * down performance of any hash table. To ameliorate impact, when keys
- * are {@link Comparable}, this class may use comparison order among
- * keys to help break ties.
+ * <p>如果要在<tt>HashMap</tt>实例中存储许多映射，则以足够大的容量创建它将
+ * 比让它根据需要执行自动重新哈希以增长表更有效地存储映射。请注意，使用具有
+ * 相同{@code hashCode()}的多个键是降低任何哈希表性能的可靠方法。为了改善
+ * 影响，当键是{@link Comparable}时，此类可能使用键之间的比较顺序来帮助
+ * 打破平局。
  *
- * <p><strong>Note that this implementation is not synchronized.</strong>
- * If multiple threads access a hash map concurrently, and at least one of
- * the threads modifies the map structurally, it <i>must</i> be
- * synchronized externally.  (A structural modification is any operation
- * that adds or deletes one or more mappings; merely changing the value
- * associated with a key that an instance already contains is not a
- * structural modification.)  This is typically accomplished by
- * synchronizing on some object that naturally encapsulates the map.
+ * <p><strong>注意，此实现不是同步的。</strong>如果多个线程同时访问一个哈希映射，
+ * 并且至少有一个线程在结构上修改该映射，则<i>必须</i>在外部进行同步。（结构修改
+ * 是指添加或删除一个或多个映射的任何操作；仅改变实例已包含的键所关联的值不是
+ * 结构修改。）这通常是通过同步封装映射的某个对象来实现的。
  *
- * If no such object exists, the map should be "wrapped" using the
+ * 如果不存在这样的对象，则应使用
  * {@link Collections#synchronizedMap Collections.synchronizedMap}
- * method.  This is best done at creation time, to prevent accidental
- * unsynchronized access to the map:<pre>
+ * 方法"包装"该映射。这最好在创建时完成，以防止对映射的意外非同步访问：<pre>
  *   Map m = Collections.synchronizedMap(new HashMap(...));</pre>
  *
- * <p>The iterators returned by all of this class's "collection view methods"
- * are <i>fail-fast</i>: if the map is structurally modified at any time after
- * the iterator is created, in any way except through the iterator's own
- * <tt>remove</tt> method, the iterator will throw a
- * {@link ConcurrentModificationException}.  Thus, in the face of concurrent
- * modification, the iterator fails quickly and cleanly, rather than risking
- * arbitrary, non-deterministic behavior at an undetermined time in the
- * future.
+ * <p>此类的所有"集合视图方法"返回的迭代器是<i>快速失败</i>的：如果在创建迭代器后
+ * 的任何时间对映射进行结构修改，除非通过迭代器自己的<tt>remove</tt>方法，否则
+ * 迭代器将抛出{@link ConcurrentModificationException}。因此，面对并发修改，
+ * 迭代器快速干净地失败，而不是在未来不确定的时间冒任意、不确定行为的风险。
  *
- * <p>Note that the fail-fast behavior of an iterator cannot be guaranteed
- * as it is, generally speaking, impossible to make any hard guarantees in the
- * presence of unsynchronized concurrent modification.  Fail-fast iterators
- * throw <tt>ConcurrentModificationException</tt> on a best-effort basis.
- * Therefore, it would be wrong to write a program that depended on this
- * exception for its correctness: <i>the fail-fast behavior of iterators
- * should be used only to detect bugs.</i>
+ * <p>请注意，迭代器的快速失败行为不能得到保证，因为一般来说，在存在
+ * 非同步并发修改的情况下不可能做出任何硬性保证。快速失败的迭代器尽最大
+ * 努力抛出<tt>ConcurrentModificationException</tt>。因此，编写
+ * 依赖于此异常来实现正确性的程序将是错误的：<i>迭代器的快速失败行为
+ * 应该仅用于检测bug。</i>
  *
- * <p>This class is a member of the
- * <a href="{@docRoot}/../technotes/guides/collections/index.html">
- * Java Collections Framework</a>.
+ * <p>此类是<a href="{@docRoot}/../technotes/guides/collections/index.html">
+ * Java集合框架</a>的成员。
  *
- * @param <K> the type of keys maintained by this map
- * @param <V> the type of mapped values
+ * @param <K> 此映射维护的键的类型
+ * @param <V> 映射值的类型
  *
  * @author  Doug Lea
  * @author  Josh Bloch
@@ -141,51 +109,29 @@ public class HashMap<K,V> extends AbstractMap<K,V>
 
     private static final long serialVersionUID = 362498820763181265L;
 
-    /*
-     * Implementation notes.
+    /**
+     * 实现说明。
      *
-     * This map usually acts as a binned (bucketed) hash table, but
-     * when bins get too large, they are transformed into bins of
-     * TreeNodes, each structured similarly to those in
-     * java.util.TreeMap. Most methods try to use normal bins, but
-     * relay to TreeNode methods when applicable (simply by checking
-     * instanceof a node).  Bins of TreeNodes may be traversed and
-     * used like any others, but additionally support faster lookup
-     * when overpopulated. However, since the vast majority of bins in
-     * normal use are not overpopulated, checking for existence of
-     * tree bins may be delayed in the course of table methods.
+     * 这个映射通常作为一个分桶的哈希表，但当桶变得过大时，它们会转换成TreeNode的桶，结构类似于java.util.TreeMap中的结构。
+     * 大多数方法尝试使用普通桶，但在适用时会转发到TreeNode方法（只需检查节点的instanceof）。
+     * TreeNode桶可以像其他桶一样被遍历和使用，但在过度填充时还支持更快的查找。
+     * 但是，由于在正常使用中绝大多数桶不会过度填充，所以在表方法的过程中可能会延迟检查树桶的存在。
      *
-     * Tree bins (i.e., bins whose elements are all TreeNodes) are
-     * ordered primarily by hashCode, but in the case of ties, if two
-     * elements are of the same "class C implements Comparable<C>",
-     * type then their compareTo method is used for ordering. (We
-     * conservatively check generic types via reflection to validate
-     * this -- see method comparableClassFor).  The added complexity
-     * of tree bins is worthwhile in providing worst-case O(log n)
-     * operations when keys either have distinct hashes or are
-     * orderable, Thus, performance degrades gracefully under
-     * accidental or malicious usages in which hashCode() methods
-     * return values that are poorly distributed, as well as those in
-     * which many keys share a hashCode, so long as they are also
-     * Comparable. (If neither of these apply, we may waste about a
-     * factor of two in time and space compared to taking no
-     * precautions. But the only known cases stem from poor user
-     * programming practices that are already so slow that this makes
-     * little difference.)
+     * 树桶（即所有元素都是TreeNode的桶）主要按hashCode排序，但在出现哈希冲突时，
+     * 如果两个元素是相同的"class C implements Comparable<C>" 类型，则使用它们的compareTo方法进行排序。
+     * （我们通过反射保守地检查泛型类型来验证这一点——参见comparableClassFor方法）。
+     * 树桶的额外复杂性在于提供了最坏情况O(log n)的操作，当键要么有不同的哈希值，要么可排序时。
+     * 因此，在hashCode()方法返回分布不佳的值的情况下，以及在许多键共享一个hashCode但它们也是Comparable的情况下，性能会优雅地降级。
+     * （如果两者都不适用，与不采取任何预防措施相比，我们可能在时间和空间上浪费大约两倍的因素。
+     * 但唯一已知的情况源于糟糕的用户编程实践，这些实践本身就已经非常缓慢，以至于这几乎没有什么区别。）
      *
-     * Because TreeNodes are about twice the size of regular nodes, we
-     * use them only when bins contain enough nodes to warrant use
-     * (see TREEIFY_THRESHOLD). And when they become too small (due to
-     * removal or resizing) they are converted back to plain bins.  In
-     * usages with well-distributed user hashCodes, tree bins are
-     * rarely used.  Ideally, under random hashCodes, the frequency of
-     * nodes in bins follows a Poisson distribution
-     * (http://en.wikipedia.org/wiki/Poisson_distribution) with a
-     * parameter of about 0.5 on average for the default resizing
-     * threshold of 0.75, although with a large variance because of
-     * resizing granularity. Ignoring variance, the expected
-     * occurrences of list size k are (exp(-0.5) * pow(0.5, k) /
-     * factorial(k)). The first values are:
+     * 因为TreeNode大约是普通节点大小的两倍，所以我们仅在桶包含足够多的节点以保证使用时才使用它们（参见TREEIFY_THRESHOLD）。
+     * 当它们变得太小（由于移除或调整大小）时，它们会被转换回普通桶。
+     * 在具有良好分布的用户hashCode的使用情况下，树桶很少被使用。
+     * 理想情况下，在随机hashCode下，桶中节点的频率遵循泊松分布（http://en.wikipedia.org/wiki/Poisson_distribution），
+     * 参数平均约为0.5（针对默认的0.75的调整阈值），尽管由于调整粒度而有很大的方差。
+     * 忽略方差，列表大小k的预期出现次数是(exp(-0.5) * pow(0.5, k) / factorial(k))。
+     * 第一个值是：
      *
      * 0:    0.60653066
      * 1:    0.30326533
@@ -196,86 +142,75 @@ public class HashMap<K,V> extends AbstractMap<K,V>
      * 6:    0.00001316
      * 7:    0.00000094
      * 8:    0.00000006
-     * more: less than 1 in ten million
+     * 更多: 少于千万分之一
      *
-     * The root of a tree bin is normally its first node.  However,
-     * sometimes (currently only upon Iterator.remove), the root might
-     * be elsewhere, but can be recovered following parent links
-     * (method TreeNode.root()).
+     * 树桶的根通常是它的第一个节点。
+     * 但有时（目前只有在Iterator.remove时），根可能在别处，但可以通过父链接找回（方法TreeNode.root()）。
      *
-     * All applicable internal methods accept a hash code as an
-     * argument (as normally supplied from a public method), allowing
-     * them to call each other without recomputing user hashCodes.
-     * Most internal methods also accept a "tab" argument, that is
-     * normally the current table, but may be a new or old one when
-     * resizing or converting.
+     * 所有适用的内部方法都接受一个哈希码作为参数（通常由公共方法提供），使它们能够相互调用而无需重新计算用户hashCode。
+     * 大多数内部方法还接受一个"tab"参数，通常是当前表，但在调整大小或转换时可能是一个新表或旧表。
      *
-     * When bin lists are treeified, split, or untreeified, we keep
-     * them in the same relative access/traversal order (i.e., field
-     * Node.next) to better preserve locality, and to slightly
-     * simplify handling of splits and traversals that invoke
-     * iterator.remove. When using comparators on insertion, to keep a
-     * total ordering (or as close as is required here) across
-     * rebalancings, we compare classes and identityHashCodes as
-     * tie-breakers.
+     * 当桶列表被树化、分割或去树化时，我们保持它们相同的相对访问/遍历顺序（即字段Node.next），
+     * 以更好地保留局部性，并稍微简化处理拆分和调用iterator.remove的遍历。
+     * 当在插入时使用比较器时，为了在重新平衡中保持总排序（或这里所需的尽可能接近），我们比较类和identityHashCodes作为决胜依据。
      *
-     * The use and transitions among plain vs tree modes is
-     * complicated by the existence of subclass LinkedHashMap. See
-     * below for hook methods defined to be invoked upon insertion,
-     * removal and access that allow LinkedHashMap internals to
-     * otherwise remain independent of these mechanics. (This also
-     * requires that a map instance be passed to some utility methods
-     * that may create new nodes.)
+     * 普通模式与树模式之间的使用和转换因子类LinkedHashMap的存在而变得复杂。
+     * 请参见下面定义的钩子方法，它们在插入、移除和访问时被调用，允许LinkedHashMap内部保持独立于这些机制。
+     * （这也要求将映射实例传递给一些可能创建新节点的实用方法。）
      *
-     * The concurrent-programming-like SSA-based coding style helps
-     * avoid aliasing errors amid all of the twisty pointer operations.
+     * 类似并发编程的SSA风格编码有助于在所有这些扭曲的指针操作中避免别名错误。
      */
 
     /**
-     * The default initial capacity - MUST be a power of two.
+     * 默认初始容量 - 必须是2的幂。
+     * TODO:一句话总结，缺省table长度为16。
      */
     static final int DEFAULT_INITIAL_CAPACITY = 1 << 4; // aka 16
 
     /**
-     * The maximum capacity, used if a higher value is implicitly specified
-     * by either of the constructors with arguments.
-     * MUST be a power of two <= 1<<30.
+     * 最大容量，当在有参数的构造函数中隐式指定了更高的值时使用。
+     * 必须是2的幂且小于等于1 <= 30。
+     *
+     * TODO:一句话总结，table最大长度为2的30次方。
      */
     static final int MAXIMUM_CAPACITY = 1 << 30;
 
     /**
-     * The load factor used when none specified in constructor.
+     * 当构造函数中未指定时使用的负载因子。
+     *
+     * TODO:一句话总结，缺省负载因子为0.75。
      */
     static final float DEFAULT_LOAD_FACTOR = 0.75f;
 
     /**
-     * The bin count threshold for using a tree rather than list for a
-     * bin.  Bins are converted to trees when adding an element to a
-     * bin with at least this many nodes. The value must be greater
-     * than 2 and should be at least 8 to mesh with assumptions in
-     * tree removal about conversion back to plain bins upon
-     * shrinkage.
+     * 使用树而不是链表作为桶的节点数阈值。
+     * 当向一个至少有这么多节点的桶中添加元素时，桶会被转换成树。
+     * 该值必须大于2，并且应该至少为8，以符合在树移除操作中关于缩小时转换回普通桶的假设。
+     *
+     * TODO:一句话总结，缺省树化阈值，当桶中节点数超过8时，使用树化。
      */
     static final int TREEIFY_THRESHOLD = 8;
 
     /**
-     * The bin count threshold for untreeifying a (split) bin during a
-     * resize operation. Should be less than TREEIFY_THRESHOLD, and at
-     * most 6 to mesh with shrinkage detection under removal.
+     * 在调整大小操作期间取消树化（拆分）桶的桶计数阈值。
+     * 应小于TREEIFY_THRESHOLD，并且最多为6，以便与移除时的收缩检测相匹配。
+     *
+     * TODO:一句话总结，树降级变为链表的阀值，当桶中节点数小于等于6时，使用链表。
      */
     static final int UNTREEIFY_THRESHOLD = 6;
 
     /**
-     * The smallest table capacity for which bins may be treeified.
-     * (Otherwise the table is resized if too many nodes in a bin.)
-     * Should be at least 4 * TREEIFY_THRESHOLD to avoid conflicts
-     * between resizing and treeification thresholds.
+     * 桶可能被树化的最小表容量。
+     * （否则，如果一个桶中有太多节点，表将被调整大小。）
+     * 应该至少是TREEIFY_THRESHOLD的4倍，以避免调整大小和树化阈值之间的冲突。
+     *
+     * TODO:一句话总结，树化的另一个参数，当哈希表中的所有元素个数超过64时，才会允许树化。
      */
     static final int MIN_TREEIFY_CAPACITY = 64;
 
     /**
-     * Basic hash bin node, used for most entries.  (See below for
-     * TreeNode subclass, and in LinkedHashMap for its Entry subclass.)
+     * 基本哈希桶节点，用于大多数条目。
+     * （参见下面的TreeNode子类，以及LinkedHashMap中的Entry子类。）
      */
     static class Node<K,V> implements Map.Entry<K,V> {
         final int hash;
@@ -320,29 +255,23 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Static utilities -------------- */
 
     /**
-     * Computes key.hashCode() and spreads (XORs) higher bits of hash
-     * to lower.  Because the table uses power-of-two masking, sets of
-     * hashes that vary only in bits above the current mask will
-     * always collide. (Among known examples are sets of Float keys
-     * holding consecutive whole numbers in small tables.)  So we
-     * apply a transform that spreads the impact of higher bits
-     * downward. There is a tradeoff between speed, utility, and
-     * quality of bit-spreading. Because many common sets of hashes
-     * are already reasonably distributed (so don't benefit from
-     * spreading), and because we use trees to handle large sets of
-     * collisions in bins, we just XOR some shifted bits in the
-     * cheapest possible way to reduce systematic lossage, as well as
-     * to incorporate impact of the highest bits that would otherwise
-     * never be used in index calculations because of table bounds.
+     * 计算key.hashCode()并通过异或（XOR）运算将哈希值的高位比特扩散到低位。
+     * 由于哈希表使用2的幂掩码，仅在当前掩码之上的位不同的哈希集合将始终发生冲突。
+     * （已知的例子包括在小型表中保存连续整数的Float键。）
+     * 因此，我们应用一种变换，将高位比特的影响向下扩散。
+     * 这里存在速度、实用性和位扩散质量之间的权衡。
+     * 由于许多常见的哈希集合本身已经分布得相当合理（因此不需要扩散），
+     * 并且我们使用树来处理桶中的大量冲突，我们只是以最简单的方式异或一些移位后的位，
+     * 以减少系统性损失，同时也将那些由于表边界限制而原本永远不会用于索引计算的最高位的影响纳入考虑。
      */
     static final int hash(Object key) {
         int h;
+        // TODO:(h = key.hashCode()) ^ (h >>> 16)使得key原本hash值的高16位和低16位进行异或运算，计算后的结果包含高16位和低16位的特征，减小碰撞。
         return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
     }
 
     /**
-     * Returns x's Class if it is of the form "class C implements
-     * Comparable<C>", else null.
+     * 如果x是形如"class C implements Comparable<c>"的类，则返回x的Class，</c>否则返回null。
      */
     static Class<?> comparableClassFor(Object x) {
         if (x instanceof Comparable) {
@@ -364,8 +293,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns k.compareTo(x) if x matches kc (k's screened comparable
-     * class), else 0.
+     * 如果x与kc（k的可比较类）匹配，则返回k.compareTo(x)，否则返回0。
      */
     @SuppressWarnings({"rawtypes","unchecked"}) // for cast to Comparable
     static int compareComparables(Class<?> kc, Object k, Object x) {
@@ -374,61 +302,72 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a power of two size for the given target capacity.
+     * 返回给定目标容量的2的幂大小。
+     *
+     * TODO:一句话总结，返回一个大于等于当前值cap的一个数字，并且这个数字一定是2的幂。
      */
     static final int tableSizeFor(int cap) {
+        // TODO:如下代码的作用是将cap对应的二进制数变为只有一位是1，其他位都是0的形式。
         int n = cap - 1;
         n |= n >>> 1;
         n |= n >>> 2;
         n |= n >>> 4;
         n |= n >>> 8;
         n |= n >>> 16;
+        /**
+         * 返回值语句的等价形式如下:
+         * if (n < 0) {
+         *     return 1;
+         * } else if (n >= MAXIMUM_CAPACITY) {
+         *     return MAXIMUM_CAPACITY;
+         * } else {
+         *     return n + 1;
+         * }
+         */
         return (n < 0) ? 1 : (n >= MAXIMUM_CAPACITY) ? MAXIMUM_CAPACITY : n + 1;
     }
 
     /* ---------------- Fields -------------- */
 
     /**
-     * The table, initialized on first use, and resized as
-     * necessary. When allocated, length is always a power of two.
-     * (We also tolerate length zero in some operations to allow
-     * bootstrapping mechanics that are currently not needed.)
+     * 表，在首次使用时初始化，并根据需要调整大小。
+     * 分配时，长度始终是2的幂。
+     * （我们在某些操作中也允许长度为零，以支持当前不需要的引导机制。）
      */
     transient Node<K,V>[] table;
 
     /**
-     * Holds cached entrySet(). Note that AbstractMap fields are used
-     * for keySet() and values().
+     * 保存缓存的entrySet()。注意使用AbstractMap字段来实现keySet()和values()。
      */
     transient Set<Map.Entry<K,V>> entrySet;
 
     /**
-     * The number of key-value mappings contained in this map.
+     * 此映射中包含的键值映射的数量。
+     *
+     * TODO:一句话总结，当前哈希表中的元素个数。
      */
     transient int size;
 
     /**
-     * The number of times this HashMap has been structurally modified
-     * Structural modifications are those that change the number of mappings in
-     * the HashMap or otherwise modify its internal structure (e.g.,
-     * rehash).  This field is used to make iterators on Collection-views of
-     * the HashMap fail-fast.  (See ConcurrentModificationException).
+     * 此HashMap被结构性修改的次数结构性修改是指那些改变HashMap中映射数量或者以其他方式修改其内部结构的操作（例如，重新哈希）。
+     * 此字段用于使Collection视图上的迭代器实现快速失败机制。（参见ConcurrentModificationException）。
+     *
+     * TODO:一句话总结，当前哈希表被结构性修改的次数。(例如，插入新元素、删除元素等操作会造成结构性修改，更新元素操作不会造成结构性修改。)
      */
     transient int modCount;
 
     /**
-     * The next size value at which to resize (capacity * load factor).
+     * 下一个调整大小的阈值（容量 * 负载因子）。
      *
+     * TODO:一句话总结，扩容阀值，当哈希表中的元素超过阀值时，触发扩容。threshold = capacity * loadFactor
      * @serial
      */
-    // (The javadoc description is true upon serialization.
-    // Additionally, if the table array has not been allocated, this
-    // field holds the initial array capacity, or zero signifying
-    // DEFAULT_INITIAL_CAPACITY.)
+    // (序列化时上述javadoc描述是正确的。
+    // 此外，如果表数组尚未分配，该字段保存初始数组容量，或者零表示使用DEFAULT_INITIAL_CAPACITY。)
     int threshold;
 
     /**
-     * The load factor for the hash table.
+     * 哈希表的负载因子。
      *
      * @serial
      */
@@ -437,13 +376,11 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Public operations -------------- */
 
     /**
-     * Constructs an empty <tt>HashMap</tt> with the specified initial
-     * capacity and load factor.
+     * 构造一个具有指定初始容量和负载因子的空 <tt>HashMap</tt>。
      *
-     * @param  initialCapacity the initial capacity
-     * @param  loadFactor      the load factor
-     * @throws IllegalArgumentException if the initial capacity is negative
-     *         or the load factor is nonpositive
+     * @param  initialCapacity 初始容量
+     * @param  loadFactor      负载因子
+     * @throws IllegalArgumentException 如果初始容量为负数或者负载因子不是正数
      */
     public HashMap(int initialCapacity, float loadFactor) {
         if (initialCapacity < 0)
@@ -459,32 +396,28 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Constructs an empty <tt>HashMap</tt> with the specified initial
-     * capacity and the default load factor (0.75).
+     * 构造一个具有指定初始容量和默认负载因子(0.75)的空 <tt>HashMap</tt>。
      *
-     * @param  initialCapacity the initial capacity.
-     * @throws IllegalArgumentException if the initial capacity is negative.
+     * @param  initialCapacity 初始容量
+     * @throws IllegalArgumentException 如果初始容量为负数
      */
     public HashMap(int initialCapacity) {
         this(initialCapacity, DEFAULT_LOAD_FACTOR);
     }
 
     /**
-     * Constructs an empty <tt>HashMap</tt> with the default initial capacity
-     * (16) and the default load factor (0.75).
+     * 构造一个空的 <tt>HashMap</tt>，具有默认初始容量(16)和默认负载因子(0.75)。
      */
     public HashMap() {
         this.loadFactor = DEFAULT_LOAD_FACTOR; // all other fields defaulted
     }
 
     /**
-     * Constructs a new <tt>HashMap</tt> with the same mappings as the
-     * specified <tt>Map</tt>.  The <tt>HashMap</tt> is created with
-     * default load factor (0.75) and an initial capacity sufficient to
-     * hold the mappings in the specified <tt>Map</tt>.
+     * 构造一个新的 <tt>HashMap</tt>，包含与指定 <tt>Map</tt> 相同的映射。
+     * 该 <tt>HashMap</tt> 使用默认负载因子(0.75)创建，并且初始容量足以容纳指定 <tt>Map</tt> 中的映射。
      *
-     * @param   m the map whose mappings are to be placed in this map
-     * @throws  NullPointerException if the specified map is null
+     * @param   m 要放入此映射中的映射的映射
+     * @throws  NullPointerException 如果指定的映射为null
      */
     public HashMap(Map<? extends K, ? extends V> m) {
         this.loadFactor = DEFAULT_LOAD_FACTOR;
@@ -492,11 +425,10 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Implements Map.putAll and Map constructor.
+     * 实现Map.putAll和Map构造函数。
      *
-     * @param m the map
-     * @param evict false when initially constructing this map, else
-     * true (relayed to method afterNodeInsertion).
+     * @param m 要放入的映射
+     * @param evict 当初始构造此映射时为false，否则为true（传递给afterNodeInsertion方法）。
      */
     final void putMapEntries(Map<? extends K, ? extends V> m, boolean evict) {
         int s = m.size();
@@ -519,37 +451,32 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the number of key-value mappings in this map.
+     * 返回此映射中的键值映射数。
      *
-     * @return the number of key-value mappings in this map
+     * @return 此映射中的键值映射数
      */
     public int size() {
         return size;
     }
 
     /**
-     * Returns <tt>true</tt> if this map contains no key-value mappings.
+     * 如果此映射不包含键值映射，则返回 <tt>true</tt>。
      *
-     * @return <tt>true</tt> if this map contains no key-value mappings
+     * @return 如果此映射不包含键值映射，则返回 <tt>true</tt>
      */
     public boolean isEmpty() {
         return size == 0;
     }
 
     /**
-     * Returns the value to which the specified key is mapped,
-     * or {@code null} if this map contains no mapping for the key.
+     * 返回指定键所映射到的值，如果此映射不包含该键的映射关系，则返回{@code null}。
      *
-     * <p>More formally, if this map contains a mapping from a key
-     * {@code k} to a value {@code v} such that {@code (key==null ? k==null :
-     * key.equals(k))}, then this method returns {@code v}; otherwise
-     * it returns {@code null}.  (There can be at most one such mapping.)
+     * <p>更正式地说，如果此映射包含从键{@code k}到值{@code v}的映射，
+     * 使得{@code (key==null ? k==null : key.equals(k))}，则此方法返回{@code v}；
+     * 否则返回{@code null}。（最多只能有一个这样的映射。）
      *
-     * <p>A return value of {@code null} does not <i>necessarily</i>
-     * indicate that the map contains no mapping for the key; it's also
-     * possible that the map explicitly maps the key to {@code null}.
-     * The {@link #containsKey containsKey} operation may be used to
-     * distinguish these two cases.
+     * <p>返回值为{@code null}并不<i>一定</i>表示映射不包含该键的映射；也可能是映射将该键明确映射到了{@code null}。
+     * 可以使用{@link #containsKey containsKey}操作来区分这两种情况。
      *
      * @see #put(Object, Object)
      */
@@ -559,22 +486,40 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Implements Map.get and related methods.
+     * 实现 Map.get 和相关方法。
      *
-     * @param hash hash for key
-     * @param key the key
-     * @return the node, or null if none
+     * @param hash 键的哈希值
+     * @param key 键
+     * @return 节点，如果没有则返回 null
      */
     final Node<K,V> getNode(int hash, Object key) {
+        /**
+         * TODO:
+         *  变量说明:
+         *    1.tab: 当前HashMap散列表的临时快照
+         *    2.first: 关键字key对应桶的第一个节点
+         *    3.e: 临时变量
+         *    4.n: 当前HashMap散列表的长度
+         */
         Node<K,V>[] tab; Node<K,V> first, e; int n; K k;
+        /**
+         * TODO:
+         *  条件分析:
+         *  1.(tab = table) != null && (n = tab.length) > 0，是为了确保散列表已经初始化并且长度大于0。
+         *  2.(first = tab[(n - 1) & hash]) != null，首先计算出当前哈希值在散列表中的索引位置，然后获取该位置的第一个节点，并判断第一个节点是否为null。
+         */
         if ((tab = table) != null && (n = tab.length) > 0 &&
             (first = tab[(n - 1) & hash]) != null) {
+            // TODO:第一种情况，对应桶的第一个节点first存储的元素，是当前要查找的元素。
             if (first.hash == hash && // always check first node
                 ((k = first.key) == key || (key != null && key.equals(k))))
                 return first;
+            // TODO:执行到这里时，说明第一个节点first不是当前要查找的元素节点，对应桶可能是正常链表结构，或者是树结构。
             if ((e = first.next) != null) {
+                // TODO:第二种情况，对应桶是树结构，需要调用getTreeNode方法。
                 if (first instanceof TreeNode)
                     return ((TreeNode<K,V>)first).getTreeNode(hash, key);
+                // TODO:第三种情况，对应桶是正常链表结构。
                 do {
                     if (e.hash == hash &&
                         ((k = e.key) == key || (key != null && key.equals(k))))
@@ -582,75 +527,111 @@ public class HashMap<K,V> extends AbstractMap<K,V>
                 } while ((e = e.next) != null);
             }
         }
+        // TODO:执行到这里时，说明散列表可能没有初始化，或散列表对应桶是空的，直接返回null。
         return null;
     }
 
     /**
-     * Returns <tt>true</tt> if this map contains a mapping for the
-     * specified key.
+     * 如果此映射包含指定键的映射关系，则返回 <tt>true</tt>。
      *
-     * @param   key   The key whose presence in this map is to be tested
-     * @return <tt>true</tt> if this map contains a mapping for the specified
-     * key.
+     * @param   key   要在此映射中测试其存在的键
+     * @return <tt>true</tt> 如果此映射包含指定键的映射关系
      */
     public boolean containsKey(Object key) {
         return getNode(hash(key), key) != null;
     }
 
     /**
-     * Associates the specified value with the specified key in this map.
-     * If the map previously contained a mapping for the key, the old
-     * value is replaced.
+     * 将指定的值与此映射中的指定键关联。
+     * 如果映射先前包含此键的映射关系，则旧值将被替换。
      *
-     * @param key key with which the specified value is to be associated
-     * @param value value to be associated with the specified key
-     * @return the previous value associated with <tt>key</tt>, or
-     *         <tt>null</tt> if there was no mapping for <tt>key</tt>.
-     *         (A <tt>null</tt> return can also indicate that the map
-     *         previously associated <tt>null</tt> with <tt>key</tt>.)
+     * @param key 要与指定值关联的键
+     * @param value 要与指定键关联的值
+     * @return 先前与<tt>key</tt>关联的值，如果没有针对<tt>key</tt>的映射关系，则返回<tt>null</tt>。
+     *         （<tt>null</tt>返回值也可能表示该映射先前将<tt>null</tt>与<tt>key</tt>关联。）
      */
     public V put(K key, V value) {
         return putVal(hash(key), key, value, false, true);
     }
 
     /**
-     * Implements Map.put and related methods.
+     * 实现 Map.put 和相关方法。
      *
-     * @param hash hash for key
-     * @param key the key
-     * @param value the value to put
-     * @param onlyIfAbsent if true, don't change existing value
-     * @param evict if false, the table is in creation mode.
-     * @return previous value, or null if none
+     * @param hash 键的哈希值
+     * @param key 键
+     * @param value 要放入的值
+     * @param onlyIfAbsent 如果为true，则不更改现有值
+     * @param evict 如果为false，则表处于创建模式
+     * @return 先前的值，如果没有则返回null
      */
     final V putVal(int hash, K key, V value, boolean onlyIfAbsent,
                    boolean evict) {
+        /**
+         * TODO:
+         *  变量说明：
+         *      1.tab: 当前HashMap散列表的临时快照
+         *      2.p: 当前散列表中的某个元素
+         *      3.n: 当前散列表的长度
+         *      4.i: 路由寻址结果，即当前哈希值在散列表中的索引位置
+         */
         Node<K,V>[] tab; Node<K,V> p; int n, i;
+        // TODO:延迟初始化逻辑，实际初始化操作是在resize()方法中完成的。第一次调用putVal时会初始化HashMap对象中的最耗费内存的散列表。
         if ((tab = table) == null || (n = tab.length) == 0)
             n = (tab = resize()).length;
+        /**
+         * TODO:
+         *  对(p = tab[i = (n - 1) & hash]) == null进行条件分析:
+         *      1.i = (n - 1) & hash操作是计算当前哈希值在散列表中的索引位置。
+         *      2.如果当前散列表中索引位置i处的元素p为null，说明该位置没有元素，则直接插入对应的键值对。
+         *      3.如果p不为null，说明该位置已经有元素存在，则需要进行冲突处理，进入else分支。
+         *  注意!!!这里的i是通过(n - 1) & hash计算出来的。
+         *  疑问:为什么使用n - 1呢？
+         *  回答:
+         *      因为n是2的幂次方，对应二进制只有一个高位1，其余位都是0。则n-1的二进制表示就是将n的高位1变为0，其后的低位全是1。
+         *      这使得(n - 1) & hash的结果范围为0到n-1之间的整数，保证了索引i在散列表的有效范围内。
+         */
         if ((p = tab[i = (n - 1) & hash]) == null)
             tab[i] = newNode(hash, key, value, null);
         else {
+            /**
+             * TODO:
+             *  变量说明:
+             *      e: 临时变量，表示散列表对应桶中存在与当前key相等的元素。
+             *      k: 临时变量，用于引用节点的键。
+             */
             Node<K,V> e; K k;
+            // TODO:该if条件结果为ture时，表示当前散列表对应桶中的第一个元素p与当前key相等，则将该元素p赋值给e。
             if (p.hash == hash &&
                 ((k = p.key) == key || (key != null && key.equals(k))))
                 e = p;
+            // TODO:该else if分支结果为true时，表示当前散列表对应桶已经树化，需要调用TreeNode的putTreeVal方法来处理。
             else if (p instanceof TreeNode)
                 e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value);
             else {
+                // TODO:进入该else分支时，表示当前散列表对应桶是一个正常的链表结构，且第一个元素p与当前key不相等。
                 for (int binCount = 0; ; ++binCount) {
+                    /**
+                     * TODO:
+                     *  对(e = p.next) == null进行条件分析:
+                     *      1.如果结果为true，说明当前桶中没有更多的元素了，则将新节点插入到当前桶的末尾，然后退出循环。
+                     *      2.如果结果为false，说明当前桶中还有更多的元素存在，则需要继续遍历链表进行处理。
+                     */
                     if ((e = p.next) == null) {
+                        // 实际插入操作:将新节点到当前桶的末尾
                         p.next = newNode(hash, key, value, null);
+                        // TODO:如果当前桶中的元素个数超过了TREEIFY_THRESHOLD - 1，则将当前桶树化。
                         if (binCount >= TREEIFY_THRESHOLD - 1) // -1 for 1st
                             treeifyBin(tab, hash);
                         break;
                     }
+                    // TODO:如果该if条件结果为true，表示当前桶中存在元素e与当前key相等，直接退出循环。
                     if (e.hash == hash &&
                         ((k = e.key) == key || (key != null && key.equals(k))))
                         break;
                     p = e;
                 }
             }
+            // TODO:如果e不为null，表示当前桶中存在与当前key相等的元素，需要进行更新操作。
             if (e != null) { // existing mapping for key
                 V oldValue = e.value;
                 if (!onlyIfAbsent || oldValue == null)
@@ -659,6 +640,12 @@ public class HashMap<K,V> extends AbstractMap<K,V>
                 return oldValue;
             }
         }
+        /**
+         * TODO:
+         *  执行到这里时，说明当前putVal方法执行的是插入操作，需要进行一些后续处理。
+         *  1.因为插入操作会改变HashMap的结构，所以需要增加modCount计数器。
+         *  2.更新当前HashMap的size计数器。如果当前HashMap的size超过了阈值，则需要进行扩容操作。
+         */
         ++modCount;
         if (++size > threshold)
             resize();
@@ -667,58 +654,116 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Initializes or doubles table size.  If null, allocates in
-     * accord with initial capacity target held in field threshold.
-     * Otherwise, because we are using power-of-two expansion, the
-     * elements from each bin must either stay at same index, or move
-     * with a power of two offset in the new table.
+     * 初始化或将表大小扩大一倍。如果表为null，则根据字段threshold中保存的初始容量目标进行分配。
+     * 否则，因为我们使用2的幂扩展，来自每个桶的元素必须要么保持在相同的索引位置，要么在新表中以2的幂次方的偏移量进行移动。
      *
-     * @return the table
+     * @return 返回表
      */
     final Node<K,V>[] resize() {
+        /**
+         * TODO:
+         *  变量说明:
+         *    1.oldTab: 扩容前散列表的引用。
+         *    2.oldCap: 扩容前散列表的长度。
+         *    3.oldThr: 扩容前的扩容阈值，即触发本次扩容的阈值。
+         *    4.newCap: 扩容后的散列表长度。
+         *    5.newThr: 扩容后的扩容阈值，下次触发扩容操作的阈值条件。
+         */
         Node<K,V>[] oldTab = table;
         int oldCap = (oldTab == null) ? 0 : oldTab.length;
         int oldThr = threshold;
         int newCap, newThr = 0;
+        // TODO:如果该if条件结果为true，表示当前散列表已经被初始化过了，本次扩容操作执行的便是正常的扩容逻辑。
         if (oldCap > 0) {
+            // 如果当前散列表的长度已经超过了最大容量，则不再进行扩容操作，且将阈值设置为Integer.MAX_VALUE。
             if (oldCap >= MAXIMUM_CAPACITY) {
                 threshold = Integer.MAX_VALUE;
                 return oldTab;
             }
+            /**
+             * TODO:
+             *  该else if分支分析:
+             *      1.首先执行(newCap = oldCap << 1)操作，更新newCap的值为oldCap的两倍。
+             *      2.然后进行相关比较操作进行逻辑判断，如果比较逻辑都为true，才会更新newThr，将其设置为oldThr的两倍。
+             */
             else if ((newCap = oldCap << 1) < MAXIMUM_CAPACITY &&
                      oldCap >= DEFAULT_INITIAL_CAPACITY)
                 newThr = oldThr << 1; // double threshold
         }
+        // TODO:执行到这里时，说明oldCap <= 0，表示当前散列表还没有被初始化过，又由于oldCap >=0，所以此时oldCap只能为0。
+        /**
+         * TODO:
+         *  该else if分支分析:
+         *      疑问:为啥这里会存在oldThr > 0的情况？
+         *      回答:
+         *          因为在调用HashMap的相关构造函数时，如果指定了初始容量，可能会设置oldThr的值。相关构造函数如下:
+         *          1.{@link #HashMap(int initialCapacity, float loadFactor)}
+         *          2.{@link #HashMap(int initialCapacity)}
+         *          3.{@link #HashMap(Map<? extends K, ? extends V> m)}
+         */
         else if (oldThr > 0) // initial capacity was placed in threshold
             newCap = oldThr;
+        /**
+         * TODO:
+         *  执行到这里时，说明oldCap == 0且oldThr == 0，表示当前散列表还没有被初始化过，需要进行初始化操作。
+         *  此种情况调用的构造函数为:{@link #HashMap()}，即默认构造函数。
+         */
         else {               // zero initial threshold signifies using defaults
             newCap = DEFAULT_INITIAL_CAPACITY;
             newThr = (int)(DEFAULT_LOAD_FACTOR * DEFAULT_INITIAL_CAPACITY);
         }
+        /**
+         * TODO:
+         *  如果newThr == 0，表示当前散列表的阈值还没有被设置过，此前的逻辑链如下:
+         *      1.执行if(oldCap > 0)逻辑，但在执行其内部逻辑时，未执行newThr = oldThr << 1操作
+         *      2.执行else if(oldThr > 0)逻辑，没有设置newCap的值
+         *  因为newThr == 0成立，则需要根据newCap和loadFactor计算出一个新的阈值。
+         */
         if (newThr == 0) {
             float ft = (float)newCap * loadFactor;
             newThr = (newCap < MAXIMUM_CAPACITY && ft < (float)MAXIMUM_CAPACITY ?
                       (int)ft : Integer.MAX_VALUE);
         }
         threshold = newThr;
+        // TODO:以这里为界，以前的逻辑都是计算对应参数的值，以下的逻辑才是实际的扩容操作。
         @SuppressWarnings({"rawtypes","unchecked"})
         Node<K,V>[] newTab = (Node<K,V>[])new Node[newCap];
         table = newTab;
+        // TODO:如果oldTab不为null，表示当前散列表已经被初始化过了，需要将旧散列表中的元素迁移到新散列表中。
         if (oldTab != null) {
+            // 遍历旧散列表中的每个桶，将其元素迁移到新散列表中。
             for (int j = 0; j < oldCap; ++j) {
+                // 当前遍历的node节点。
                 Node<K,V> e;
+                // TODO:该if条件分析，首先执行(e = oldTab[j])操作获取旧散列表中索引位置j处桶的第一个元素。如果e不为null，表示该桶中有元素存在，但是不清楚该桶是正常链表，还是树化的桶。
                 if ((e = oldTab[j]) != null) {
+                    // TODO:设置旧散列表中索引位置j处的桶为null，表示该位置已经被迁移到新散列表中了，也方便GC回收。
                     oldTab[j] = null;
+                    // TODO:第一种情况，如果e.next == null为true，表示当前桶中只有一个元素，则直接计算该元素在新散列表的桶位，然后将该元素放入对应桶中。
                     if (e.next == null)
                         newTab[e.hash & (newCap - 1)] = e;
+                    // TODO:第二种情况，如果e instanceof TreeNode为true，说明当前桶已经树化了，则调用TreeNode的split方法将树化的节点拆分到新散列表中。
                     else if (e instanceof TreeNode)
                         ((TreeNode<K,V>)e).split(this, newTab, j, oldCap);
                     else { // preserve order
+                        /**
+                         * TODO:
+                         *  第三种情况，当前桶是一个正常的链表结构，需要将其拆分成两个链表，将两个链表分别放入新散列表的不同位置桶位中。
+                         *  疑问:为什么能够将链表拆分成两个链表呢？
+                         *  回答:
+                         *      在{@link #putVal(int, Object, Object, boolean, boolean)}方法中，是通过(n - 1) & hash计算出桶的索引位置i的。
+                         *      n是散列表的长度，且是2的幂次方，其二进制表示只有一个高位1，其余位都是0。则n - 1的二进制表示就是将n的高位1变为0，其后的低位全是1。这使得(n - 1) & hash的结果范围为0到n-1之间的整数，保证了索引i在散列表的有效范围内。
+                         *      设n对应高位1的位置为pos，则根据元素hash二进制数第pos位的取值不同(0或1)可以将链表拆分成两个链表。
+                         *      hash值的第pos位为0的元素会被放入低位链表中，hash值的第pos位为1的元素会被放入高位链表中。
+                         */
+                        // 低位的链表头和尾
                         Node<K,V> loHead = null, loTail = null;
+                        // 高位的链表头和尾
                         Node<K,V> hiHead = null, hiTail = null;
                         Node<K,V> next;
                         do {
                             next = e.next;
+                            // TODO:如果该if条件为true，说明当前元素e的hash值二进制数第pos位为0，需要将其放入低位链表中
                             if ((e.hash & oldCap) == 0) {
                                 if (loTail == null)
                                     loHead = e;
@@ -726,6 +771,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
                                     loTail.next = e;
                                 loTail = e;
                             }
+                            // TODO:执行到这里时，说明当前元素e的hash值二进制数第pos位为1，需要将其放入高位链表中
                             else {
                                 if (hiTail == null)
                                     hiHead = e;
@@ -734,10 +780,35 @@ public class HashMap<K,V> extends AbstractMap<K,V>
                                 hiTail = e;
                             }
                         } while ((e = next) != null);
+                        /**
+                         * TODO:
+                         *  在低位链表中，元素e的hash值二进制数第pos位为0，放入新散列表的索引位置j处。
+                         *  疑问:为什么要将低位链表放入新散列表的索引位置j处？
+                         *  回答:
+                         *      计算元素e转移到新散列表的桶位i = (newCap - 1) & hash。
+                         *      因为newCap = oldCap << 1，则newCap的第pos位为0，pos位的邻近高位为1.
+                         *      则newCap - 1的pos邻近高位为0，pos位与其后的低位全为1。
+                         *      针对低位链表中的元素e，其hash值二进制数第pos位为0。
+                         *      则(newCap - 1) & hash的结果与(oldCap - 1) & hash的结果相同。
+                         */
                         if (loTail != null) {
                             loTail.next = null;
                             newTab[j] = loHead;
                         }
+                        /**
+                         * TODO:
+                         *  在高位链表中，元素e的hash值二进制数第pos位为1，放入新散列表的索引位置j + oldCap处。
+                         *  疑问:为什么要将高位链表放入新散列表的索引位置j + oldCap处？
+                         *  回答:
+                         *      计算元素e转移到新散列表的桶位i = (newCap - 1) & hash。
+                         *      因为newCap = oldCap << 1 = oldCap * 2，则newCap的第pos位为0，pos位的邻近高位为1.
+                         *      则newCap - 1的pos邻近高位为0，pos位与其后的低位全为1。
+                         *      针对高位链表中的元素e，其hash值二进制数第pos位为1。
+                         *      则(newCap - 1) & hash = (oldCap * 2 - 1) & hash = (oldCap - 1) & hash + oldCap & hash = j + oldCap & hash。
+                         *      因为oldCap的第pos位为1，其后低位全为0，且hash值的第pos位为1。
+                         *      则oldCap & hash = oldCap。
+                         *      则(newCap - 1) & hash = j + oldCap。
+                         */
                         if (hiTail != null) {
                             hiTail.next = null;
                             newTab[j + oldCap] = hiHead;
@@ -750,8 +821,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Replaces all linked nodes in bin at index for given hash unless
-     * table is too small, in which case resizes instead.
+     * 替换给定哈希值的索引位置上的所有链接节点，除非表太小，在这种情况下，会改为调整表的大小。
      */
     final void treeifyBin(Node<K,V>[] tab, int hash) {
         int n, index; Node<K,V> e;
@@ -775,25 +845,22 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Copies all of the mappings from the specified map to this map.
-     * These mappings will replace any mappings that this map had for
-     * any of the keys currently in the specified map.
+     * 将指定映射中的所有映射复制到此映射。
+     * 这些映射将替换此映射针对指定映射中当前键所拥有的任何映射。
      *
-     * @param m mappings to be stored in this map
-     * @throws NullPointerException if the specified map is null
+     * @param m 要存储在此映射中的映射
+     * @throws NullPointerException 如果指定的映射为null
      */
     public void putAll(Map<? extends K, ? extends V> m) {
         putMapEntries(m, true);
     }
 
     /**
-     * Removes the mapping for the specified key from this map if present.
+     * 如果存在，则从此映射中移除指定键的映射关系。
      *
-     * @param  key key whose mapping is to be removed from the map
-     * @return the previous value associated with <tt>key</tt>, or
-     *         <tt>null</tt> if there was no mapping for <tt>key</tt>.
-     *         (A <tt>null</tt> return can also indicate that the map
-     *         previously associated <tt>null</tt> with <tt>key</tt>.)
+     * @param  key 要从映射中移除其映射关系的键
+     * @return 先前与<tt>key</tt>关联的值，如果没有针对<tt>key</tt>的映射关系，则返回<tt>null</tt>。
+     *         （<tt>null</tt>返回值也可能表示该映射先前将<tt>null</tt>与<tt>key</tt>关联。）
      */
     public V remove(Object key) {
         Node<K,V> e;
@@ -802,28 +869,53 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Implements Map.remove and related methods.
+     * 实现Map.remove相关方法。
      *
-     * @param hash hash for key
-     * @param key the key
-     * @param value the value to match if matchValue, else ignored
-     * @param matchValue if true only remove if value is equal
-     * @param movable if false do not move other nodes while removing
-     * @return the node, or null if none
+     * @param hash 键的哈希值
+     * @param key 键
+     * @param value 如果matchValue为true，则匹配此值，否则忽略
+     * @param matchValue 如果为true，则仅在值相等时移除
+     * @param movable 如果为false，在移除时不移动其他节点
+     * @return 节点，如果没有则返回null
      */
     final Node<K,V> removeNode(int hash, Object key, Object value,
                                boolean matchValue, boolean movable) {
+        /**
+         * TODO:
+         *  变量说明:
+         *      1.tab: 当前HashMap散列表的临时快照。
+         *      2.p: 当前node元素。
+         *      3.n: 当前HashMap散列表的长度。
+         *      4.index: 当前哈希值在散列表中的索引位置。
+         */
         Node<K,V>[] tab; Node<K,V> p; int n, index;
+        /**
+         * TODO:
+         *  条件分析:
+         *      1.(tab = table) != null && (n = tab.length) > 0，确保散列表已经初始化并且长度大于0。
+         *      2.(p = tab[index = (n - 1) & hash]) != null，首先计算出当前哈希值在散列表中的索引位置，然后获取该位置的第一个节点，并判断第一个节点是否为null。
+         */
         if ((tab = table) != null && (n = tab.length) > 0 &&
             (p = tab[index = (n - 1) & hash]) != null) {
+            /**
+             * TODO:
+             *  执行到这里时，说明当前散列表对应桶中有元素存在。
+             *  变量说明:
+             *      node: 要删除的节点。
+             *      e: node的下一个节点。
+             */
             Node<K,V> node = null, e; K k; V v;
+            // TODO:第一种情况:该if条件结果为true时，表示当前散列表对应桶的第一个节点p存储的元素是当前要删除的元素。
             if (p.hash == hash &&
                 ((k = p.key) == key || (key != null && key.equals(k))))
                 node = p;
+            // TODO:该else if分支结果为true时，表示当前散列表对应桶有多个节点，但是不能判断该桶的结构是正常链表结构，还是树结构。
             else if ((e = p.next) != null) {
+                // TODO:第二种情况:该if条件结果为true时，表示当前散列表对应桶是树结构，需要调用TreeNode的getTreeNode方法来获取要删除的节点。
                 if (p instanceof TreeNode)
                     node = ((TreeNode<K,V>)p).getTreeNode(hash, key);
                 else {
+                    // TODO:第三种情况:执行到这里时，说明当前散列表对应桶是正常链表结构，这里的p就是node的前一个节点。
                     do {
                         if (e.hash == hash &&
                             ((k = e.key) == key ||
@@ -835,14 +927,19 @@ public class HashMap<K,V> extends AbstractMap<K,V>
                     } while ((e = e.next) != null);
                 }
             }
+            // TODO:条件node != null为true时，表示当前散列表对应桶中找到了要删除的节点，该if分支内部块执行删除操作。
             if (node != null && (!matchValue || (v = node.value) == value ||
                                  (value != null && value.equals(v)))) {
+                // TODO:第一种情况:如果node是树节点，则调用TreeNode的removeTreeNode方法进行删除操作。
                 if (node instanceof TreeNode)
                     ((TreeNode<K,V>)node).removeTreeNode(this, tab, movable);
+                // TODO:第二种情况:如果node是对应桶的第一个节点p，则将该桶指针指向node的下一个节点。
                 else if (node == p)
                     tab[index] = node.next;
+                // TODO:第三种情况:如果node不是对应桶的第一个节点p，则将node的前一个节点p的next指针指向node的下一个节点。
                 else
                     p.next = node.next;
+                // TODO:因为执行了删除操作，导致HashMap的结构发生了变化，所以需要进行一些后续处理。
                 ++modCount;
                 --size;
                 afterNodeRemoval(node);
@@ -853,8 +950,8 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Removes all of the mappings from this map.
-     * The map will be empty after this call returns.
+     * 移除此映射中的所有映射关系。
+     * 此调用返回后，映射将为空。
      */
     public void clear() {
         Node<K,V>[] tab;
@@ -867,12 +964,10 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns <tt>true</tt> if this map maps one or more keys to the
-     * specified value.
+     * 如果此映射将一个或多个键映射到指定的值，则返回 <tt>true</tt>。
      *
-     * @param value value whose presence in this map is to be tested
-     * @return <tt>true</tt> if this map maps one or more keys to the
-     *         specified value
+     * @param value 要测试在此映射中存在的值
+     * @return 如果此映射将一个或多个键映射到指定的值，则返回 <tt>true</tt>
      */
     public boolean containsValue(Object value) {
         Node<K,V>[] tab; V v;
@@ -889,19 +984,15 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Set} view of the keys contained in this map.
-     * The set is backed by the map, so changes to the map are
-     * reflected in the set, and vice-versa.  If the map is modified
-     * while an iteration over the set is in progress (except through
-     * the iterator's own <tt>remove</tt> operation), the results of
-     * the iteration are undefined.  The set supports element removal,
-     * which removes the corresponding mapping from the map, via the
-     * <tt>Iterator.remove</tt>, <tt>Set.remove</tt>,
-     * <tt>removeAll</tt>, <tt>retainAll</tt>, and <tt>clear</tt>
-     * operations.  It does not support the <tt>add</tt> or <tt>addAll</tt>
-     * operations.
+     * 返回此映射中包含的键的{@link Set}视图。
+     * 该集合由映射支持，所以对映射的更改会反映在集合中，反之亦然。
+     * 如果在对集合进行迭代时修改了映射（通过迭代器自己的<tt>remove</tt>操作除外），
+     * 则迭代的结果是未定义的。该集合支持元素移除，通过
+     * <tt>Iterator.remove</tt>、<tt>Set.remove</tt>、<tt>removeAll</tt>、<tt>retainAll</tt>和<tt>clear</tt>
+     * 操作从映射中移除相应的映射。
+     * 它不支持<tt>add</tt>或<tt>addAll</tt>操作。
      *
-     * @return a set view of the keys contained in this map
+     * @return 此映射中包含的键的集合视图
      */
     public Set<K> keySet() {
         Set<K> ks = keySet;
@@ -940,19 +1031,15 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Collection} view of the values contained in this map.
-     * The collection is backed by the map, so changes to the map are
-     * reflected in the collection, and vice-versa.  If the map is
-     * modified while an iteration over the collection is in progress
-     * (except through the iterator's own <tt>remove</tt> operation),
-     * the results of the iteration are undefined.  The collection
-     * supports element removal, which removes the corresponding
-     * mapping from the map, via the <tt>Iterator.remove</tt>,
-     * <tt>Collection.remove</tt>, <tt>removeAll</tt>,
-     * <tt>retainAll</tt> and <tt>clear</tt> operations.  It does not
-     * support the <tt>add</tt> or <tt>addAll</tt> operations.
+     * 返回此映射中包含的值的{@link Collection}视图。
+     * 该集合由映射支持，所以对映射的更改会反映在集合中，反之亦然。
+     * 如果在对集合进行迭代时修改了映射（通过迭代器自己的<tt>remove</tt>操作除外），则迭代的结果是未定义的。
+     * 该集合支持元素移除，通过
+     * <tt>Iterator.remove</tt>、<tt>Collection.remove</tt>、<tt>removeAll</tt>、<tt>retainAll</tt>和<tt>clear</tt>
+     * 操作从映射中移除相应的映射。
+     * 它不支持<tt>add</tt>或<tt>addAll</tt>操作。
      *
-     * @return a view of the values contained in this map
+     * @return 此映射中包含的值的视图
      */
     public Collection<V> values() {
         Collection<V> vs = values;
@@ -988,20 +1075,15 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Set} view of the mappings contained in this map.
-     * The set is backed by the map, so changes to the map are
-     * reflected in the set, and vice-versa.  If the map is modified
-     * while an iteration over the set is in progress (except through
-     * the iterator's own <tt>remove</tt> operation, or through the
-     * <tt>setValue</tt> operation on a map entry returned by the
-     * iterator) the results of the iteration are undefined.  The set
-     * supports element removal, which removes the corresponding
-     * mapping from the map, via the <tt>Iterator.remove</tt>,
-     * <tt>Set.remove</tt>, <tt>removeAll</tt>, <tt>retainAll</tt> and
-     * <tt>clear</tt> operations.  It does not support the
-     * <tt>add</tt> or <tt>addAll</tt> operations.
+     * 返回此映射中包含的映射关系的{@link Set}视图。
+     * 该集合由映射支持，所以对映射的更改会反映在集合中，反之亦然。
+     * 如果在对集合进行迭代时修改了映射（通过迭代器自己的<tt>remove</tt>操作，或通过迭代器返回的映射条目上的<tt>setValue</tt>操作除外），则迭代的结果是未定义的。
+     * 该集合支持元素移除，通过
+     * <tt>Iterator.remove</tt>、<tt>Set.remove</tt>、<tt>removeAll</tt>、<tt>retainAll</tt>和<tt>clear</tt>
+     * 操作从映射中移除相应的映射。
+     * 它不支持<tt>add</tt>或<tt>addAll</tt>操作。
      *
-     * @return a set view of the mappings contained in this map
+     * @return 此映射中包含的映射关系的集合视图
      */
     public Set<Map.Entry<K,V>> entrySet() {
         Set<Map.Entry<K,V>> es;
@@ -1315,10 +1397,9 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     // Cloning and serialization
 
     /**
-     * Returns a shallow copy of this <tt>HashMap</tt> instance: the keys and
-     * values themselves are not cloned.
+     * 返回这个 <tt>HashMap</tt> 实例的浅拷贝：键和值本身不会被克隆。
      *
-     * @return a shallow copy of this map
+     * @return 此映射的浅拷贝
      */
     @SuppressWarnings("unchecked")
     @Override
@@ -1344,15 +1425,12 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Save the state of the <tt>HashMap</tt> instance to a stream (i.e.,
-     * serialize it).
+     * 将 <tt>HashMap</tt> 实例的状态保存到流中（即，序列化它）。
      *
-     * @serialData The <i>capacity</i> of the HashMap (the length of the
-     *             bucket array) is emitted (int), followed by the
-     *             <i>size</i> (an int, the number of key-value
-     *             mappings), followed by the key (Object) and value (Object)
-     *             for each key-value mapping.  The key-value mappings are
-     *             emitted in no particular order.
+     * @serialData HashMap 的<i>容量</i>（桶数组的长度）首先被输出（int 类型），
+     *             然后是<i>大小</i>（int 类型，键值映射的数量），
+     *             接着是每个键值映射的键（Object）和值（Object）。
+     *             键值映射的输出顺序不确定。
      */
     private void writeObject(java.io.ObjectOutputStream s)
         throws IOException {
@@ -1365,11 +1443,11 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Reconstitutes this map from a stream (that is, deserializes it).
-     * @param s the stream
-     * @throws ClassNotFoundException if the class of a serialized object
-     *         could not be found
-     * @throws IOException if an I/O error occurs
+     * 从流中重构此映射（即，反序列化它）。
+     * @param s 流
+     * @throws ClassNotFoundException 如果找不到序列化对象的类
+     *
+     * @throws IOException 如果发生I/O错误
      */
     private void readObject(ObjectInputStream s)
         throws IOException, ClassNotFoundException {
@@ -1762,35 +1840,35 @@ public class HashMap<K,V> extends AbstractMap<K,V>
 
 
     /*
-     * The following package-protected methods are designed to be
-     * overridden by LinkedHashMap, but not by any other subclass.
-     * Nearly all other internal methods are also package-protected
-     * but are declared final, so can be used by LinkedHashMap, view
-     * classes, and HashSet.
+     * 以下包级保护的方法设计为由LinkedHashMap重写，
+     * 但不应被任何其他子类重写。
+     * 几乎所有其他内部方法也是包级保护的
+     * 但被声明为final，因此可以被LinkedHashMap、视图
+     * 类和HashSet使用。
      */
 
-    // Create a regular (non-tree) node
+    // 创建一个常规（非树）节点
     Node<K,V> newNode(int hash, K key, V value, Node<K,V> next) {
         return new Node<>(hash, key, value, next);
     }
 
-    // For conversion from TreeNodes to plain nodes
+    // 用于将TreeNodes转换为普通节点
     Node<K,V> replacementNode(Node<K,V> p, Node<K,V> next) {
         return new Node<>(p.hash, p.key, p.value, next);
     }
 
-    // Create a tree bin node
+    // 树型桶节点
     TreeNode<K,V> newTreeNode(int hash, K key, V value, Node<K,V> next) {
         return new TreeNode<>(hash, key, value, next);
     }
 
-    // For treeifyBin
+    // 用于树化操作
     TreeNode<K,V> replacementTreeNode(Node<K,V> p, Node<K,V> next) {
         return new TreeNode<>(p.hash, p.key, p.value, next);
     }
 
     /**
-     * Reset to initial default state.  Called by clone and readObject.
+     * 重置为初始默认状态。由clone和readObject方法调用。
      */
     void reinitialize() {
         table = null;
@@ -1802,12 +1880,12 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         size = 0;
     }
 
-    // Callbacks to allow LinkedHashMap post-actions
+    // 回调以允许LinkedHashMap的后续操作
     void afterNodeAccess(Node<K,V> p) { }
     void afterNodeInsertion(boolean evict) { }
     void afterNodeRemoval(Node<K,V> p) { }
 
-    // Called only from writeObject, to ensure compatible ordering.
+    // 仅由writeObject调用，以确保兼容的排序。
     void internalWriteEntries(java.io.ObjectOutputStream s) throws IOException {
         Node<K,V>[] tab;
         if (size > 0 && (tab = table) != null) {
@@ -1824,9 +1902,8 @@ public class HashMap<K,V> extends AbstractMap<K,V>
     // Tree bins
 
     /**
-     * Entry for Tree bins. Extends LinkedHashMap.Entry (which in turn
-     * extends Node) so can be used as extension of either regular or
-     * linked node.
+     * 树形桶的条目。
+     * 继承自LinkedHashMap.Entry（后者又继承了Node），因此可以用作常规节点或链接节点的扩展。
      */
     static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
         TreeNode<K,V> parent;  // red-black tree links
@@ -1839,7 +1916,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Returns root of tree containing this node.
+         * 返回包含此节点的树的根节点。
          */
         final TreeNode<K,V> root() {
             for (TreeNode<K,V> r = this, p;;) {
@@ -1850,7 +1927,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Ensures that the given root is the first node of its bin.
+         * 确保给定的根节点是其桶中的第一个节点。
          */
         static <K,V> void moveRootToFront(Node<K,V>[] tab, TreeNode<K,V> root) {
             int n;
@@ -1875,9 +1952,8 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Finds the node starting at root p with the given hash and key.
-         * The kc argument caches comparableClassFor(key) upon first use
-         * comparing keys.
+         * 从根节点p开始查找具有给定哈希值和键的节点。
+         * kc参数在首次比较键时缓存comparableClassFor(key)的结果。
          */
         final TreeNode<K,V> find(int h, Object k, Class<?> kc) {
             TreeNode<K,V> p = this;
@@ -1907,18 +1983,16 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Calls find for root node.
+         * 为根节点调用find方法。
          */
         final TreeNode<K,V> getTreeNode(int h, Object k) {
             return ((parent != null) ? root() : this).find(h, k, null);
         }
 
         /**
-         * Tie-breaking utility for ordering insertions when equal
-         * hashCodes and non-comparable. We don't require a total
-         * order, just a consistent insertion rule to maintain
-         * equivalence across rebalancings. Tie-breaking further than
-         * necessary simplifies testing a bit.
+         * 用于在相等的哈希码和不可比较对象的情况下对插入进行排序的决胜工具。
+         * 我们不需要完全排序，只需要一个一致的插入规则来维持重新平衡时的等价性。
+         * 比必要程度更深入的决胜处理可以简化一些测试工作。
          */
         static int tieBreakOrder(Object a, Object b) {
             int d;
@@ -1931,7 +2005,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Forms tree of the nodes linked from this node.
+         * 从此节点开始，将链接的节点形成一棵树。
          */
         final void treeify(Node<K,V>[] tab) {
             TreeNode<K,V> root = null;
@@ -1976,8 +2050,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Returns a list of non-TreeNodes replacing those linked from
-         * this node.
+         * 返回用于替换从此节点链接的非树节点列表。
          */
         final Node<K,V> untreeify(HashMap<K,V> map) {
             Node<K,V> hd = null, tl = null;
@@ -1993,7 +2066,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Tree version of putVal.
+         * putVal的树形版本。
          */
         final TreeNode<K,V> putTreeVal(HashMap<K,V> map, Node<K,V>[] tab,
                                        int h, K k, V v) {
@@ -2042,14 +2115,12 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Removes the given node, that must be present before this call.
-         * This is messier than typical red-black deletion code because we
-         * cannot swap the contents of an interior node with a leaf
-         * successor that is pinned by "next" pointers that are accessible
-         * independently during traversal. So instead we swap the tree
-         * linkages. If the current tree appears to have too few nodes,
-         * the bin is converted back to a plain bin. (The test triggers
-         * somewhere between 2 and 6 nodes, depending on tree structure).
+         * 移除给定的节点，该节点在调用此方法前必须存在。
+         * 这比典型的红黑树删除代码更复杂，因为我们不能将内部节点的内容与叶子节点后继节点交换，
+         * 因为后继节点被"next"指针固定，这些指针在遍历过程中可以独立访问。
+         * 所以我们交换树的链接关系。
+         * 如果当前树的节点数看起来太少，该桶会被转换回普通桶。（
+         * 触发测试的节点数在2到6之间，取决于树的结构）。
          */
         final void removeTreeNode(HashMap<K,V> map, Node<K,V>[] tab,
                                   boolean movable) {
@@ -2150,14 +2221,13 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Splits nodes in a tree bin into lower and upper tree bins,
-         * or untreeifies if now too small. Called only from resize;
-         * see above discussion about split bits and indices.
+         * 将树桶中的节点分割为较低和较高的树桶，或者如果现在太小则取消树化。
+         * 仅从resize方法调用；参见上面关于分割位和索引的讨论。
          *
-         * @param map the map
-         * @param tab the table for recording bin heads
-         * @param index the index of the table being split
-         * @param bit the bit of hash to split on
+         * @param map 映射
+         * @param tab 记录桶头的表
+         * @param index 要分割的表的索引
+         * @param bit 要分割的哈希位
          */
         final void split(HashMap<K,V> map, Node<K,V>[] tab, int index, int bit) {
             TreeNode<K,V> b = this;
@@ -2393,7 +2463,7 @@ public class HashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Recursive invariant check
+         * 递归不变性检查
          */
         static <K,V> boolean checkInvariants(TreeNode<K,V> t) {
             TreeNode<K,V> tp = t.parent, tl = t.left, tr = t.right,

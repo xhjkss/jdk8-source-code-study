@@ -41,34 +41,29 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
- * A {@link java.util.Map} providing thread safety and atomicity
- * guarantees.
+ * 提供线程安全和原子性保证的 {@link java.util.Map} 接口。
  *
- * <p>Memory consistency effects: As with other concurrent
- * collections, actions in a thread prior to placing an object into a
- * {@code ConcurrentMap} as a key or value
- * <a href="package-summary.html#MemoryVisibility"><i>happen-before</i></a>
- * actions subsequent to the access or removal of that object from
- * the {@code ConcurrentMap} in another thread.
+ * <p>内存一致性影响：
+ * 与其他并发集合一样，在一个线程中将对象放入{@code ConcurrentMap}作为键或值的操作
+ * <a href="package-summary.html#MemoryVisibility"><i>先行发生于</i></a>
+ * 在另一个线程中访问或移除该对象的操作。
  *
- * <p>This interface is a member of the
+ * <p>此接口是
  * <a href="{@docRoot}/../technotes/guides/collections/index.html">
- * Java Collections Framework</a>.
+ * Java 集合框架</a>的成员。
  *
  * @since 1.5
  * @author Doug Lea
- * @param <K> the type of keys maintained by this map
- * @param <V> the type of mapped values
+ * @param <K> 此映射维护的键的类型
+ * @param <V> 映射值的类型
  */
 public interface ConcurrentMap<K, V> extends Map<K, V> {
 
     /**
      * {@inheritDoc}
      *
-     * @implNote This implementation assumes that the ConcurrentMap cannot
-     * contain null values and {@code get()} returning null unambiguously means
-     * the key is absent. Implementations which support null values
-     * <strong>must</strong> override this default implementation.
+     * @implNote 此实现假定 ConcurrentMap 不能包含 null 值，且 {@code get()} 返回 null明确表示键不存在。
+     * 支持 null 值的实现<strong>必须</strong>重写此默认实现。
      *
      * @throws ClassCastException {@inheritDoc}
      * @throws NullPointerException {@inheritDoc}
@@ -80,20 +75,19 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
         return ((v = get(key)) != null) ? v : defaultValue;
     }
 
-   /**
+    /**
      * {@inheritDoc}
      *
-     * @implSpec The default implementation is equivalent to, for this
+     * @implSpec 默认实现等效于，对于此
      * {@code map}:
      * <pre> {@code
      * for ((Map.Entry<K, V> entry : map.entrySet())
      *     action.accept(entry.getKey(), entry.getValue());
      * }</pre>
      *
-     * @implNote The default implementation assumes that
-     * {@code IllegalStateException} thrown by {@code getKey()} or
-     * {@code getValue()} indicates that the entry has been removed and cannot
-     * be processed. Operation continues for subsequent entries.
+     * @implNote 默认实现假设由{@code getKey()}或{@code getValue()}
+     * 抛出的{@code IllegalStateException}表明条目已被移除且无法处理。
+     * 操作将继续处理后续条目。
      *
      * @throws NullPointerException {@inheritDoc}
      * @since 1.8
@@ -116,9 +110,8 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
     }
 
     /**
-     * If the specified key is not already associated
-     * with a value, associate it with the given value.
-     * This is equivalent to
+     * 如果指定的键尚未与值关联，则将其与给定值关联。
+     * 这等效于
      *  <pre> {@code
      * if (!map.containsKey(key))
      *   return map.put(key, value);
@@ -126,32 +119,24 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      *   return map.get(key);
      * }</pre>
      *
-     * except that the action is performed atomically.
+     * 不同之处在于该操作是原子性执行的。
      *
-     * @implNote This implementation intentionally re-abstracts the
-     * inappropriate default provided in {@code Map}.
+     * @implNote 此实现有意重新抽象了{@code Map}中提供的不适当默认实现。
      *
-     * @param key key with which the specified value is to be associated
-     * @param value value to be associated with the specified key
-     * @return the previous value associated with the specified key, or
-     *         {@code null} if there was no mapping for the key.
-     *         (A {@code null} return can also indicate that the map
-     *         previously associated {@code null} with the key,
-     *         if the implementation supports null values.)
-     * @throws UnsupportedOperationException if the {@code put} operation
-     *         is not supported by this map
-     * @throws ClassCastException if the class of the specified key or value
-     *         prevents it from being stored in this map
-     * @throws NullPointerException if the specified key or value is null,
-     *         and this map does not permit null keys or values
-     * @throws IllegalArgumentException if some property of the specified key
-     *         or value prevents it from being stored in this map
+     * @param key 要与指定值关联的键
+     * @param value 要与指定键关联的值
+     * @return 与指定键关联的先前值，如果没有该键的映射，则返回{@code null}。
+     *         (如果实现支持null值，{@code null}返回值也可能表示该映射之前将{@code null}与该键关联。)
+     * @throws UnsupportedOperationException 如果此映射不支持{@code put}操作
+     * @throws ClassCastException 如果指定键或值的类阻止它存储在此映射中
+     * @throws NullPointerException 如果指定的键或值为null，且此映射不允许null键或值
+     * @throws IllegalArgumentException 如果指定键或值的某些属性阻止它存储在此映射中
      */
      V putIfAbsent(K key, V value);
 
     /**
-     * Removes the entry for a key only if currently mapped to a given value.
-     * This is equivalent to
+     * 仅当键当前映射到给定值时才移除该键的条目。
+     * 这等效于
      *  <pre> {@code
      * if (map.containsKey(key) && Objects.equals(map.get(key), value)) {
      *   map.remove(key);
@@ -160,28 +145,24 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      *   return false;
      * }</pre>
      *
-     * except that the action is performed atomically.
+     * 不同之处在于该操作是原子性执行的。
      *
-     * @implNote This implementation intentionally re-abstracts the
-     * inappropriate default provided in {@code Map}.
+     * @implNote 此实现有意重新抽象了{@code Map}中提供的不适当默认实现。
      *
-     * @param key key with which the specified value is associated
-     * @param value value expected to be associated with the specified key
-     * @return {@code true} if the value was removed
-     * @throws UnsupportedOperationException if the {@code remove} operation
-     *         is not supported by this map
-     * @throws ClassCastException if the key or value is of an inappropriate
-     *         type for this map
-     *         (<a href="../Collection.html#optional-restrictions">optional</a>)
-     * @throws NullPointerException if the specified key or value is null,
-     *         and this map does not permit null keys or values
-     *         (<a href="../Collection.html#optional-restrictions">optional</a>)
+     * @param key 与指定值关联的键
+     * @param value 期望与指定键关联的值
+     * @return {@code true} 如果值被移除
+     * @throws UnsupportedOperationException 如果此映射不支持{@code remove}操作
+     * @throws ClassCastException 如果键或值的类型对此映射不适用
+     *         (<a href="../Collection.html#optional-restrictions">可选</a>)
+     * @throws NullPointerException 如果指定的键或值为null，且此映射不允许null键或值
+     *         (<a href="../Collection.html#optional-restrictions">可选</a>)
      */
     boolean remove(Object key, Object value);
 
     /**
-     * Replaces the entry for a key only if currently mapped to a given value.
-     * This is equivalent to
+     * 仅当键当前映射到给定值时才替换该键的条目。
+     * 这等效于
      *  <pre> {@code
      * if (map.containsKey(key) && Objects.equals(map.get(key), oldValue)) {
      *   map.put(key, newValue);
@@ -190,29 +171,25 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      *   return false;
      * }</pre>
      *
-     * except that the action is performed atomically.
+     * 不同之处在于该操作是原子性执行的。
      *
-     * @implNote This implementation intentionally re-abstracts the
-     * inappropriate default provided in {@code Map}.
+     * @implNote 此实现有意重新抽象了
+     * {@code Map}中提供的不适当默认实现。
      *
-     * @param key key with which the specified value is associated
-     * @param oldValue value expected to be associated with the specified key
-     * @param newValue value to be associated with the specified key
-     * @return {@code true} if the value was replaced
-     * @throws UnsupportedOperationException if the {@code put} operation
-     *         is not supported by this map
-     * @throws ClassCastException if the class of a specified key or value
-     *         prevents it from being stored in this map
-     * @throws NullPointerException if a specified key or value is null,
-     *         and this map does not permit null keys or values
-     * @throws IllegalArgumentException if some property of a specified key
-     *         or value prevents it from being stored in this map
+     * @param key 与指定值关联的键
+     * @param oldValue 期望与指定键关联的值
+     * @param newValue 要与指定键关联的新值
+     * @return {@code true} 如果值被替换
+     * @throws UnsupportedOperationException 如果此映射不支持{@code put}操作
+     * @throws ClassCastException 如果指定键或值的类阻止它存储在此映射中
+     * @throws NullPointerException 如果指定的键或值为null，且此映射不允许null键或值
+     * @throws IllegalArgumentException 如果指定键或值的某些属性阻止它存储在此映射中
      */
     boolean replace(K key, V oldValue, V newValue);
 
     /**
-     * Replaces the entry for a key only if currently mapped to some value.
-     * This is equivalent to
+     * 仅当键当前映射到某个值时才替换该键的条目。
+     * 这等效于
      *  <pre> {@code
      * if (map.containsKey(key)) {
      *   return map.put(key, value);
@@ -220,26 +197,18 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      *   return null;
      * }</pre>
      *
-     * except that the action is performed atomically.
+     * 不同之处在于该操作是原子性执行的。
      *
-     * @implNote This implementation intentionally re-abstracts the
-     * inappropriate default provided in {@code Map}.
+     * @implNote 此实现有意重新抽象了{@code Map}中提供的不适当默认实现。
      *
-     * @param key key with which the specified value is associated
-     * @param value value to be associated with the specified key
-     * @return the previous value associated with the specified key, or
-     *         {@code null} if there was no mapping for the key.
-     *         (A {@code null} return can also indicate that the map
-     *         previously associated {@code null} with the key,
-     *         if the implementation supports null values.)
-     * @throws UnsupportedOperationException if the {@code put} operation
-     *         is not supported by this map
-     * @throws ClassCastException if the class of the specified key or value
-     *         prevents it from being stored in this map
-     * @throws NullPointerException if the specified key or value is null,
-     *         and this map does not permit null keys or values
-     * @throws IllegalArgumentException if some property of the specified key
-     *         or value prevents it from being stored in this map
+     * @param key 要与指定值关联的键
+     * @param value 要与指定键关联的值
+     * @return 与指定键关联的先前值，如果没有该键的映射，则返回{@code null}。
+     *         (如果实现支持null值，{@code null}返回值也可能表示该映射之前将{@code null}与该键关联。)
+     * @throws UnsupportedOperationException 如果此映射不支持{@code put}操作
+     * @throws ClassCastException 如果指定键或值的类阻止它存储在此映射中
+     * @throws NullPointerException 如果指定的键或值为null，且此映射不允许null键或值
+     * @throws IllegalArgumentException 如果指定键或值的某些属性阻止它存储在此映射中
      */
     V replace(K key, V value);
 
@@ -247,7 +216,7 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * {@inheritDoc}
      *
      * @implSpec
-     * <p>The default implementation is equivalent to, for this {@code map}:
+     * <p>默认实现等效于，对于此 {@code map}：
      * <pre> {@code
      * for ((Map.Entry<K, V> entry : map.entrySet())
      *     do {
@@ -256,14 +225,10 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      *     } while(!replace(k, v, function.apply(k, v)));
      * }</pre>
      *
-     * The default implementation may retry these steps when multiple
-     * threads attempt updates including potentially calling the function
-     * repeatedly for a given key.
+     * 当多个线程尝试更新时，默认实现可能会重试这些步骤，包括可能对给定键重复调用函数。
      *
-     * <p>This implementation assumes that the ConcurrentMap cannot contain null
-     * values and {@code get()} returning null unambiguously means the key is
-     * absent. Implementations which support null values <strong>must</strong>
-     * override this default implementation.
+     * <p>此实现假设 ConcurrentMap 不能包含 null 值，且 {@code get()} 返回 null 明确表示键不存在。
+     * 支持 null 值的实现<strong>必须</strong>重写此默认实现。
      *
      * @throws UnsupportedOperationException {@inheritDoc}
      * @throws NullPointerException {@inheritDoc}
@@ -289,9 +254,8 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * {@inheritDoc}
      *
      * @implSpec
-     * The default implementation is equivalent to the following steps for this
-     * {@code map}, then returning the current value or {@code null} if now
-     * absent:
+     * 默认实现等效于执行以下步骤，对于此
+     * {@code map}，然后返回当前值或如果现在不存在则返回{@code null}：
      *
      * <pre> {@code
      * if (map.get(key) == null) {
@@ -301,14 +265,10 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * }
      * }</pre>
      *
-     * The default implementation may retry these steps when multiple
-     * threads attempt updates including potentially calling the mapping
-     * function multiple times.
+     * 当多个线程尝试更新时，默认实现可能会重试这些步骤，包括可能多次调用映射函数。
      *
-     * <p>This implementation assumes that the ConcurrentMap cannot contain null
-     * values and {@code get()} returning null unambiguously means the key is
-     * absent. Implementations which support null values <strong>must</strong>
-     * override this default implementation.
+     * <p>此实现假设 ConcurrentMap 不能包含 null 值，且 {@code get()} 返回 null 明确表示键不存在。
+     * 支持 null 值的实现<strong>必须</strong>重写此默认实现。
      *
      * @throws UnsupportedOperationException {@inheritDoc}
      * @throws ClassCastException {@inheritDoc}
@@ -329,9 +289,7 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * {@inheritDoc}
      *
      * @implSpec
-     * The default implementation is equivalent to performing the following
-     * steps for this {@code map}, then returning the current value or
-     * {@code null} if now absent. :
+     * 默认实现等效于执行以下步骤，对于此{@code map}，然后返回当前值或如果现在不存在则返回{@code null}：
      *
      * <pre> {@code
      * if (map.get(key) != null) {
@@ -344,14 +302,10 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * }
      * }</pre>
      *
-     * The default implementation may retry these steps when multiple threads
-     * attempt updates including potentially calling the remapping function
-     * multiple times.
+     * 当多个线程尝试更新时，默认实现可能会重试这些步骤，包括可能多次调用重映射函数。
      *
-     * <p>This implementation assumes that the ConcurrentMap cannot contain null
-     * values and {@code get()} returning null unambiguously means the key is
-     * absent. Implementations which support null values <strong>must</strong>
-     * override this default implementation.
+     * <p>此实现假设 ConcurrentMap 不能包含 null 值，且 {@code get()} 返回 null 明确表示键不存在。
+     * 支持 null 值的实现<strong>必须</strong>重写此默认实现。
      *
      * @throws UnsupportedOperationException {@inheritDoc}
      * @throws ClassCastException {@inheritDoc}
@@ -378,9 +332,7 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * {@inheritDoc}
      *
      * @implSpec
-     * The default implementation is equivalent to performing the following
-     * steps for this {@code map}, then returning the current value or
-     * {@code null} if absent:
+     * 默认实现等效于执行以下步骤，对于此{@code map}，然后返回当前值或如果不存在则返回{@code null}：
      *
      * <pre> {@code
      * V oldValue = map.get(key);
@@ -398,14 +350,10 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * }
      * }</pre>
      *
-     * The default implementation may retry these steps when multiple
-     * threads attempt updates including potentially calling the remapping
-     * function multiple times.
+     * 当多个线程尝试更新时，默认实现可能会重试这些步骤，包括可能多次调用重映射函数。
      *
-     * <p>This implementation assumes that the ConcurrentMap cannot contain null
-     * values and {@code get()} returning null unambiguously means the key is
-     * absent. Implementations which support null values <strong>must</strong>
-     * override this default implementation.
+     * <p>此实现假设 ConcurrentMap 不能包含 null 值，且 {@code get()} 返回 null 明确表示键不存在。
+     * 支持 null 值的实现<strong>必须</strong>重写此默认实现。
      *
      * @throws UnsupportedOperationException {@inheritDoc}
      * @throws ClassCastException {@inheritDoc}
@@ -463,9 +411,7 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      * {@inheritDoc}
      *
      * @implSpec
-     * The default implementation is equivalent to performing the following
-     * steps for this {@code map}, then returning the current value or
-     * {@code null} if absent:
+     * 默认实现等效于执行以下步骤，对于此{@code map}，然后返回当前值或如果不存在则返回{@code null}：
      *
      * <pre> {@code
      * V oldValue = map.get(key);
@@ -477,14 +423,10 @@ public interface ConcurrentMap<K, V> extends Map<K, V> {
      *     map.put(key, newValue);
      * }</pre>
      *
-     * <p>The default implementation may retry these steps when multiple
-     * threads attempt updates including potentially calling the remapping
-     * function multiple times.
+     * <p>当多个线程尝试更新时，默认实现可能会重试这些步骤，包括可能多次调用重映射函数。
      *
-     * <p>This implementation assumes that the ConcurrentMap cannot contain null
-     * values and {@code get()} returning null unambiguously means the key is
-     * absent. Implementations which support null values <strong>must</strong>
-     * override this default implementation.
+     * <p>此实现假设 ConcurrentMap 不能包含 null 值，且 {@code get()} 返回 null 明确表示键不存在。
+     * 支持 null 值的实现<strong>必须</strong>重写此默认实现。
      *
      * @throws UnsupportedOperationException {@inheritDoc}
      * @throws ClassCastException {@inheritDoc}

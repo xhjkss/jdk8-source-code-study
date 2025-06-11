@@ -73,269 +73,162 @@ import java.util.function.ToLongFunction;
 import java.util.stream.Stream;
 
 /**
- * A hash table supporting full concurrency of retrievals and
- * high expected concurrency for updates. This class obeys the
- * same functional specification as {@link java.util.Hashtable}, and
- * includes versions of methods corresponding to each method of
- * {@code Hashtable}. However, even though all operations are
- * thread-safe, retrieval operations do <em>not</em> entail locking,
- * and there is <em>not</em> any support for locking the entire table
- * in a way that prevents all access.  This class is fully
- * interoperable with {@code Hashtable} in programs that rely on its
- * thread safety but not on its synchronization details.
+ * 一个支持检索完全并发和更新高并发的哈希表。
+ * 该类遵循与{@link java.util.Hashtable}相同的功能规范，并包含对应于{@code Hashtable}每个方法的版本。
+ * 然而，尽管所有操作都是线程安全的，检索操作并<em>不</em>需要锁定，并且<em>不</em>支持以阻止所有访问方式锁定整个表。
+ * 对于依赖其线程安全性但不依赖其同步细节的程序，此类与{@code Hashtable}完全可互操作。
  *
- * <p>Retrieval operations (including {@code get}) generally do not
- * block, so may overlap with update operations (including {@code put}
- * and {@code remove}). Retrievals reflect the results of the most
- * recently <em>completed</em> update operations holding upon their
- * onset. (More formally, an update operation for a given key bears a
- * <em>happens-before</em> relation with any (non-null) retrieval for
- * that key reporting the updated value.)  For aggregate operations
- * such as {@code putAll} and {@code clear}, concurrent retrievals may
- * reflect insertion or removal of only some entries.  Similarly,
- * Iterators, Spliterators and Enumerations return elements reflecting the
- * state of the hash table at some point at or since the creation of the
- * iterator/enumeration.  They do <em>not</em> throw {@link
- * java.util.ConcurrentModificationException ConcurrentModificationException}.
- * However, iterators are designed to be used by only one thread at a time.
- * Bear in mind that the results of aggregate status methods including
- * {@code size}, {@code isEmpty}, and {@code containsValue} are typically
- * useful only when a map is not undergoing concurrent updates in other threads.
- * Otherwise the results of these methods reflect transient states
- * that may be adequate for monitoring or estimation purposes, but not
- * for program control.
+ * <p>检索操作（包括{@code get}）通常不会阻塞，因此可能与更新操作（包括{@code put}和{@code remove}）重叠。
+ * 检索反映最近<em>已完成</em>的更新操作在其开始时所持有的结果。
+ * （更正式地说，对于给定键的更新操作与任何报告更新值的（非空）检索操作之间存在<em>happens-before</em>关系。）
+ * 对于诸如{@code putAll}和{@code clear}之类的聚合操作，并发检索可能只反映部分条目的插入或删除。
+ * 类似地，迭代器、分割迭代器和枚举返回的元素反映了哈希表在迭代器/枚举创建时或之后某个时刻的状态。
+ * 它们<em>不会</em>抛出
+ * {@link java.util.ConcurrentModificationException ConcurrentModificationException}。
+ * 然而，迭代器设计为一次只能由一个线程使用。
+ * 请记住，聚合状态方法的结果，包括{@code size}、{@code isEmpty}和{@code containsValue}，
+ * 通常只在映射没有在其他线程中进行并发更新时才有用。
+ * 否则，这些方法的结果反映瞬态，这可能足够用于监控或估计目的，但不适用于程序控制。
  *
- * <p>The table is dynamically expanded when there are too many
- * collisions (i.e., keys that have distinct hash codes but fall into
- * the same slot modulo the table size), with the expected average
- * effect of maintaining roughly two bins per mapping (corresponding
- * to a 0.75 load factor threshold for resizing). There may be much
- * variance around this average as mappings are added and removed, but
- * overall, this maintains a commonly accepted time/space tradeoff for
- * hash tables.  However, resizing this or any other kind of hash
- * table may be a relatively slow operation. When possible, it is a
- * good idea to provide a size estimate as an optional {@code
- * initialCapacity} constructor argument. An additional optional
- * {@code loadFactor} constructor argument provides a further means of
- * customizing initial table capacity by specifying the table density
- * to be used in calculating the amount of space to allocate for the
- * given number of elements.  Also, for compatibility with previous
- * versions of this class, constructors may optionally specify an
- * expected {@code concurrencyLevel} as an additional hint for
- * internal sizing.  Note that using many keys with exactly the same
- * {@code hashCode()} is a sure way to slow down performance of any
- * hash table. To ameliorate impact, when keys are {@link Comparable},
- * this class may use comparison order among keys to help break ties.
+ * <p>当发生太多碰撞时（即，具有不同哈希码但落入相同槽位的键，取模于表大小），表会动态扩展，
+ * 预期平均效果是每个映射保持大约两个桶（对应于调整大小的0.75负载因子阈值）。
+ * 随着映射的添加和删除，这个平均值周围可能会有很大的变化，但总体而言，这维持了哈希表普遍接受的时间/空间折衷。
+ * 然而，调整这种或任何其他类型的哈希表的大小可能是一个相对较慢的操作。
+ * 如果可能，最好提供一个大小估计作为可选的{@code initialCapacity}构造函数参数。
+ * 另一个可选的{@code loadFactor}构造函数参数提供了通过指定表密度来自定义初始表容量的进一步方法，用于计算为给定数量元素分配的空间量。
+ * 另外，为了与此类的先前版本兼容，构造函数可以选择指定预期的{@code concurrencyLevel}作为内部大小调整的附加提示。
+ * 注意，使用许多完全相同{@code hashCode()}的键是减慢任何哈希表性能的确定方法。
+ * 为了减轻影响，当键是{@link Comparable}时，此类可以使用键之间的比较顺序来帮助打破平局。
  *
- * <p>A {@link Set} projection of a ConcurrentHashMap may be created
- * (using {@link #newKeySet()} or {@link #newKeySet(int)}), or viewed
- * (using {@link #keySet(Object)} when only keys are of interest, and the
- * mapped values are (perhaps transiently) not used or all take the
- * same mapping value.
+ * <p>可以创建ConcurrentHashMap的{@link Set}投影（使用{@link #newKeySet()}或{@link #newKeySet(int)}），
+ * 或者在只关注键并且映射值（可能是暂时的）不使用或全部采用相同映射值时查看（使用{@link #keySet(Object)}）。
  *
- * <p>A ConcurrentHashMap can be used as scalable frequency map (a
- * form of histogram or multiset) by using {@link
- * java.util.concurrent.atomic.LongAdder} values and initializing via
- * {@link #computeIfAbsent computeIfAbsent}. For example, to add a count
- * to a {@code ConcurrentHashMap<String,LongAdder> freqs}, you can use
- * {@code freqs.computeIfAbsent(k -> new LongAdder()).increment();}
+ * <p>ConcurrentHashMap可以通过使用{@link java.util.concurrent.atomic.LongAdder}
+ * 值并通过{@link #computeIfAbsent computeIfAbsent}初始化来用作可扩展的频率映射（一种直方图或多重集合形式）。
+ * 例如，要向{@code ConcurrentHashMap<String,LongAdder> freqs}添加计数，
+ * 你可以使用{@code freqs.computeIfAbsent(k -> new LongAdder()).increment();}
  *
- * <p>This class and its views and iterators implement all of the
- * <em>optional</em> methods of the {@link Map} and {@link Iterator}
- * interfaces.
+ * <p>此类及其视图和迭代器实现了{@link Map}和{@link Iterator}接口的所有<em>可选</em>方法。
  *
- * <p>Like {@link Hashtable} but unlike {@link HashMap}, this class
- * does <em>not</em> allow {@code null} to be used as a key or value.
+ * <p>与{@link Hashtable}类似但与{@link HashMap}不同，此类<em>不</em>允许使用{@code null}作为键或值。
  *
- * <p>ConcurrentHashMaps support a set of sequential and parallel bulk
- * operations that, unlike most {@link Stream} methods, are designed
- * to be safely, and often sensibly, applied even with maps that are
- * being concurrently updated by other threads; for example, when
- * computing a snapshot summary of the values in a shared registry.
- * There are three kinds of operation, each with four forms, accepting
- * functions with Keys, Values, Entries, and (Key, Value) arguments
- * and/or return values. Because the elements of a ConcurrentHashMap
- * are not ordered in any particular way, and may be processed in
- * different orders in different parallel executions, the correctness
- * of supplied functions should not depend on any ordering, or on any
- * other objects or values that may transiently change while
- * computation is in progress; and except for forEach actions, should
- * ideally be side-effect-free. Bulk operations on {@link java.util.Map.Entry}
- * objects do not support method {@code setValue}.
+ * <p>ConcurrentHashMap支持一组顺序和并行批量操作，与大多数{@link Stream}方法不同，
+ * 这些操作被设计为安全的，并且通常可以合理地应用于正在被其他线程并发更新的映射；
+ * 例如，当计算共享注册表中值的快照摘要时。
+ * 有三种类型的操作，每种有四种形式，接受带有键、值、条目和（键，值）参数和/或返回值的函数。
+ * 由于ConcurrentHashMap的元素在任何特定方式上都没有排序，并且可能在不同的并行执行中以不同的顺序处理，
+ * 所以提供的函数的正确性不应依赖于任何排序，也不应依赖于可能在计算过程中暂时变化的任何其他对象或值；
+ * 除了forEach操作外，最好是无副作用的。
+ * 对{@link java.util.Map.Entry}对象的批量操作不支持{@code setValue}方法。
  *
  * <ul>
- * <li> forEach: Perform a given action on each element.
- * A variant form applies a given transformation on each element
- * before performing the action.</li>
+ * <li> forEach: 对每个元素执行给定的操作。
+ * 变体形式在执行操作之前对每个元素应用给定的转换。</li>
  *
- * <li> search: Return the first available non-null result of
- * applying a given function on each element; skipping further
- * search when a result is found.</li>
+ * <li> search: 返回在每个元素上应用给定函数的第一个可用的非空结果；
+ * 当找到结果时跳过进一步搜索。</li>
  *
- * <li> reduce: Accumulate each element.  The supplied reduction
- * function cannot rely on ordering (more formally, it should be
- * both associative and commutative).  There are five variants:
+ * <li> reduce: 累积每个元素。提供的归约函数不能依赖于排序（更正式地说，它应该是结合的和可交换的）。
+ * 有五种变体：
  *
  * <ul>
  *
- * <li> Plain reductions. (There is not a form of this method for
- * (key, value) function arguments since there is no corresponding
- * return type.)</li>
+ * <li> 普通归约。（对于（键，值）函数参数没有这种方法的形式，因为没有相应的返回类型。）</li>
  *
- * <li> Mapped reductions that accumulate the results of a given
- * function applied to each element.</li>
+ * <li> 映射归约，累积应用于每个元素的给定函数的结果。</li>
  *
- * <li> Reductions to scalar doubles, longs, and ints, using a
- * given basis value.</li>
+ * <li> 使用给定的基准值归约为标量双精度浮点数、长整数和整数。</li>
  *
  * </ul>
  * </li>
  * </ul>
  *
- * <p>These bulk operations accept a {@code parallelismThreshold}
- * argument. Methods proceed sequentially if the current map size is
- * estimated to be less than the given threshold. Using a value of
- * {@code Long.MAX_VALUE} suppresses all parallelism.  Using a value
- * of {@code 1} results in maximal parallelism by partitioning into
- * enough subtasks to fully utilize the {@link
- * ForkJoinPool#commonPool()} that is used for all parallel
- * computations. Normally, you would initially choose one of these
- * extreme values, and then measure performance of using in-between
- * values that trade off overhead versus throughput.
+ * <p>这些批量操作接受一个{@code parallelismThreshold}参数。
+ * 如果当前映射大小估计小于给定阈值，方法将顺序进行。
+ * 使用{@code Long.MAX_VALUE}值将抑制所有并行性。
+ * 使用{@code 1}的值将通过划分为足够的子任务以充分利用，
+ * 用于所有并行计算的{@link ForkJoinPool#commonPool()}来实现最大并行性。
+ * 通常，你一开始会选择这些极端值之一，然后测量使用介于两者之间的值的性能，这些值在开销与吞吐量之间进行权衡。
  *
- * <p>The concurrency properties of bulk operations follow
- * from those of ConcurrentHashMap: Any non-null result returned
- * from {@code get(key)} and related access methods bears a
- * happens-before relation with the associated insertion or
- * update.  The result of any bulk operation reflects the
- * composition of these per-element relations (but is not
- * necessarily atomic with respect to the map as a whole unless it
- * is somehow known to be quiescent).  Conversely, because keys
- * and values in the map are never null, null serves as a reliable
- * atomic indicator of the current lack of any result.  To
- * maintain this property, null serves as an implicit basis for
- * all non-scalar reduction operations. For the double, long, and
- * int versions, the basis should be one that, when combined with
- * any other value, returns that other value (more formally, it
- * should be the identity element for the reduction). Most common
- * reductions have these properties; for example, computing a sum
- * with basis 0 or a minimum with basis MAX_VALUE.
+ * <p>批量操作的并发属性源自ConcurrentHashMap的特性：
+ * 从{@code get(key)}和相关访问方法返回的任何非空结果与相关的插入或更新操作之间存在happens-before关系。
+ * 任何批量操作的结果反映了这些按元素关系的组合（但与整个映射相比不一定是原子的，除非已知它是静止的）。
+ * 相反，因为映射中的键和值永远不为空，所以null可作为当前缺少任何结果的可靠原子指示符。
+ * 为了维护这一特性，null作为所有非标量归约操作的隐式基础。
+ * 对于双精度浮点数、长整数和整数版本，基础应该是当与任何其他值组合时返回该其他值的值（更正式地说，它应该是归约的单位元素）。
+ * 大多数常见归约都具有这些特性；
+ * 例如，使用基础0计算总和或使用基础MAX_VALUE计算最小值。
  *
- * <p>Search and transformation functions provided as arguments
- * should similarly return null to indicate the lack of any result
- * (in which case it is not used). In the case of mapped
- * reductions, this also enables transformations to serve as
- * filters, returning null (or, in the case of primitive
- * specializations, the identity basis) if the element should not
- * be combined. You can create compound transformations and
- * filterings by composing them yourself under this "null means
- * there is nothing there now" rule before using them in search or
- * reduce operations.
+ * <p>作为参数提供的搜索和转换函数同样应该返回null以表示缺少任何结果（在这种情况下它不被使用）。
+ * 在映射归约的情况下，这还使转换可以充当过滤器，如果元素不应该被组合，则返回null（或者在原始特化的情况下，返回单位基础）。
+ * 在将它们用于搜索或归约操作之前，你可以在这种"null表示现在没有任何东西"规则下自己组合它们，以创建复合转换和过滤。
  *
- * <p>Methods accepting and/or returning Entry arguments maintain
- * key-value associations. They may be useful for example when
- * finding the key for the greatest value. Note that "plain" Entry
- * arguments can be supplied using {@code new
- * AbstractMap.SimpleEntry(k,v)}.
+ * <p>接受和/或返回Entry参数的方法维持键值关联。
+ * 例如，当查找具有最大值的键时，它们可能很有用。
+ * 请注意，"plain" Entry参数可以使用{@code new AbstractMap.SimpleEntry(k,v)}提供。
  *
- * <p>Bulk operations may complete abruptly, throwing an
- * exception encountered in the application of a supplied
- * function. Bear in mind when handling such exceptions that other
- * concurrently executing functions could also have thrown
- * exceptions, or would have done so if the first exception had
- * not occurred.
+ * <p>批量操作可能会突然完成，抛出在应用提供的函数时遇到的异常。
+ * 在处理此类异常时请记住，其他并发执行的函数也可能已经抛出异常，或者如果第一个异常没有发生，它们本来会抛出异常。
  *
- * <p>Speedups for parallel compared to sequential forms are common
- * but not guaranteed.  Parallel operations involving brief functions
- * on small maps may execute more slowly than sequential forms if the
- * underlying work to parallelize the computation is more expensive
- * than the computation itself.  Similarly, parallelization may not
- * lead to much actual parallelism if all processors are busy
- * performing unrelated tasks.
+ * <p>与顺序形式相比，并行形式的加速是常见的但不保证的。
+ * 如果并行化计算的基础工作比计算本身更昂贵，那么涉及简短函数的小型映射上的并行操作可能比顺序形式执行得更慢。
+ * 类似地，如果所有处理器都忙于执行不相关的任务，并行化可能不会导致太多实际并行性。
  *
- * <p>All arguments to all task methods must be non-null.
+ * <p>所有任务方法的所有参数都必须非空。
  *
- * <p>This class is a member of the
+ * <p>此类是
  * <a href="{@docRoot}/../technotes/guides/collections/index.html">
- * Java Collections Framework</a>.
+ * Java集合框架</a>的成员。
  *
  * @since 1.5
  * @author Doug Lea
- * @param <K> the type of keys maintained by this map
- * @param <V> the type of mapped values
+ * @param <K> 此映射维护的键的类型
+ * @param <V> 映射值的类型
  */
 public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     implements ConcurrentMap<K,V>, Serializable {
     private static final long serialVersionUID = 7249069246763182397L;
 
-    /*
-     * Overview:
+    /**
+     * 概述：
      *
-     * The primary design goal of this hash table is to maintain
-     * concurrent readability (typically method get(), but also
-     * iterators and related methods) while minimizing update
-     * contention. Secondary goals are to keep space consumption about
-     * the same or better than java.util.HashMap, and to support high
-     * initial insertion rates on an empty table by many threads.
+     * 这个哈希表的主要设计目标是维持并发可读性（通常是get()方法，以及迭代器和相关方法），同时最小化更新冲突。
+     * 次要目标是保持空间消耗与java.util.HashMap相当或更好，并支持多线程在空表上进行高初始插入率。
      *
-     * This map usually acts as a binned (bucketed) hash table.  Each
-     * key-value mapping is held in a Node.  Most nodes are instances
-     * of the basic Node class with hash, key, value, and next
-     * fields. However, various subclasses exist: TreeNodes are
-     * arranged in balanced trees, not lists.  TreeBins hold the roots
-     * of sets of TreeNodes. ForwardingNodes are placed at the heads
-     * of bins during resizing. ReservationNodes are used as
-     * placeholders while establishing values in computeIfAbsent and
-     * related methods.  The types TreeBin, ForwardingNode, and
-     * ReservationNode do not hold normal user keys, values, or
-     * hashes, and are readily distinguishable during search etc
-     * because they have negative hash fields and null key and value
-     * fields. (These special nodes are either uncommon or transient,
-     * so the impact of carrying around some unused fields is
-     * insignificant.)
+     * 这个Map通常作为一个分桶（bucketed）哈希表。每个键值映射保存在一个Node中。
+     * 大多数节点是基本Node类的实例，具有hash、key、value和next字段。
+     * 然而，存在各种子类：TreeNodes排列在平衡树中，而不是链表中。
+     * TreeBins保存TreeNodes集合的根。
+     * ForwardingNodes在调整大小期间放置在桶的头部。
+     * ReservationNodes用作在computeIfAbsent和相关方法中建立值时的占位符。
+     * TreeBin、ForwardingNode和ReservationNode类型不持有普通用户键、值或哈希值，
+     * 在搜索等过程中容易区分，因为它们有负的哈希字段和空的键值字段。
+     * （这些特殊节点要么不常见，要么是临时的，所以携带一些未使用字段的影响可以忽略。）
      *
-     * The table is lazily initialized to a power-of-two size upon the
-     * first insertion.  Each bin in the table normally contains a
-     * list of Nodes (most often, the list has only zero or one Node).
-     * Table accesses require volatile/atomic reads, writes, and
-     * CASes.  Because there is no other way to arrange this without
-     * adding further indirections, we use intrinsics
-     * (sun.misc.Unsafe) operations.
+     * 表在第一次插入时懒初始化为2的幂大小。
+     * 表中的每个桶通常包含一个Node链表（最常见的情况下，链表只有零个或一个Node）。
+     * 表访问需要volatile/atomic读、写和CAS操作。
+     * 因为没有其他方式可以在不添加进一步间接操作的情况下安排这点，我们使用了内部函数（sun.misc.Unsafe）操作。
      *
-     * We use the top (sign) bit of Node hash fields for control
-     * purposes -- it is available anyway because of addressing
-     * constraints.  Nodes with negative hash fields are specially
-     * handled or ignored in map methods.
+     * 我们使用Node哈希字段的最高位（符号位）作为控制用途 —— 由于寻址约束，无论如何它都是可用的。
+     * 具有负哈希字段的节点在映射方法中被特殊处理或忽略。
      *
-     * Insertion (via put or its variants) of the first node in an
-     * empty bin is performed by just CASing it to the bin.  This is
-     * by far the most common case for put operations under most
-     * key/hash distributions.  Other update operations (insert,
-     * delete, and replace) require locks.  We do not want to waste
-     * the space required to associate a distinct lock object with
-     * each bin, so instead use the first node of a bin list itself as
-     * a lock. Locking support for these locks relies on builtin
-     * "synchronized" monitors.
+     * 向空桶中插入第一个节点（通过put或其变体）仅通过CAS操作将其放入桶中。
+     * 这是大多数键/哈希分布下put操作的最常见情况。其他更新操作（插入、删除和替换）需要锁定。
+     * 我们不想浪费空间为每个桶关联一个独特的锁对象，因此使用桶链表的第一个节点本身作为锁。
+     * 这些锁的锁定支持依赖于内建的"synchronized"监视器。
      *
-     * Using the first node of a list as a lock does not by itself
-     * suffice though: When a node is locked, any update must first
-     * validate that it is still the first node after locking it, and
-     * retry if not. Because new nodes are always appended to lists,
-     * once a node is first in a bin, it remains first until deleted
-     * or the bin becomes invalidated (upon resizing).
+     * 仅使用链表的第一个节点作为锁是不够的：
+     * 当节点被锁定时，任何更新必须首先验证锁定后它仍然是第一个节点，如果不是则重试。
+     * 因为新节点总是附加到链表末尾，一旦节点成为桶中的第一个，它就会一直是第一个，直到被删除或桶在调整大小时失效。
      *
-     * The main disadvantage of per-bin locks is that other update
-     * operations on other nodes in a bin list protected by the same
-     * lock can stall, for example when user equals() or mapping
-     * functions take a long time.  However, statistically, under
-     * random hash codes, this is not a common problem.  Ideally, the
-     * frequency of nodes in bins follows a Poisson distribution
-     * (http://en.wikipedia.org/wiki/Poisson_distribution) with a
-     * parameter of about 0.5 on average, given the resizing threshold
-     * of 0.75, although with a large variance because of resizing
-     * granularity. Ignoring variance, the expected occurrences of
-     * list size k are (exp(-0.5) * pow(0.5, k) / factorial(k)). The
-     * first values are:
+     * 每桶锁的主要缺点是，当同一个锁保护的桶链表中其他节点的更新操作可能会停滞，例如当用户equals()或映射函数耗时较长时。
+     * 然而，统计上，在随机哈希码下，这不是一个常见问题。
+     * 理想情况下，桶中节点的频率遵循泊松分布（http://en.wikipedia.org/wiki/Poisson_distribution），
+     * 平均参数约为0.5，考虑到0.75的调整大小阈值，尽管由于调整粒度的原因方差较大。
+     * 忽略方差，链表大小k的期望出现次数为
+     * (exp(-0.5) * pow(0.5, k) / factorial(k))。
+     * 前几个值是：
      *
      * 0:    0.60653066
      * 1:    0.30326533
@@ -346,260 +239,184 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
      * 6:    0.00001316
      * 7:    0.00000094
      * 8:    0.00000006
-     * more: less than 1 in ten million
+     * 更多: 不到千万分之一
      *
-     * Lock contention probability for two threads accessing distinct
-     * elements is roughly 1 / (8 * #elements) under random hashes.
+     * 在随机哈希下，两个线程访问不同元素的锁竞争概率大约为
+     * 1 / (8 * #elements)。
      *
-     * Actual hash code distributions encountered in practice
-     * sometimes deviate significantly from uniform randomness.  This
-     * includes the case when N > (1<<30), so some keys MUST collide.
-     * Similarly for dumb or hostile usages in which multiple keys are
-     * designed to have identical hash codes or ones that differs only
-     * in masked-out high bits. So we use a secondary strategy that
-     * applies when the number of nodes in a bin exceeds a
-     * threshold. These TreeBins use a balanced tree to hold nodes (a
-     * specialized form of red-black trees), bounding search time to
-     * O(log N).  Each search step in a TreeBin is at least twice as
-     * slow as in a regular list, but given that N cannot exceed
-     * (1<<64) (before running out of addresses) this bounds search
-     * steps, lock hold times, etc, to reasonable constants (roughly
-     * 100 nodes inspected per operation worst case) so long as keys
-     * are Comparable (which is very common -- String, Long, etc).
-     * TreeBin nodes (TreeNodes) also maintain the same "next"
-     * traversal pointers as regular nodes, so can be traversed in
-     * iterators in the same way.
+     * 实践中遇到的实际哈希码分布有时会显著偏离均匀随机性。
+     * 这包括当N > (1<<30)的情况，因此一些键必然会发生碰撞。
+     * 类似地，对于愚蠢或恶意用途，多个键被设计为具有相同的哈希码或仅在被屏蔽的高位上有所不同。
+     * 因此，我们使用一种次要策略，当桶中的节点数超过阈值时应用。
+     * 这些TreeBins使用平衡树来保存节点（一种专门的红黑树形式），将搜索时间限制为O(log N)。
+     * TreeBin中的每个搜索步骤至少比常规链表慢两倍，但考虑到N不能超过(1<<64)（否则将耗尽地址），
+     * 这将搜索步骤、锁定持有时间等限制在合理的常数范围内（最坏情况下每次操作检查约100个节点），
+     * 只要键是可比较的（这很常见 -- String，Long等）。
+     * TreeBin节点（TreeNodes）还维护与常规节点相同的"next"遍历指针，因此可以在迭代器中以相同的方式遍历。
      *
-     * The table is resized when occupancy exceeds a percentage
-     * threshold (nominally, 0.75, but see below).  Any thread
-     * noticing an overfull bin may assist in resizing after the
-     * initiating thread allocates and sets up the replacement array.
-     * However, rather than stalling, these other threads may proceed
-     * with insertions etc.  The use of TreeBins shields us from the
-     * worst case effects of overfilling while resizes are in
-     * progress.  Resizing proceeds by transferring bins, one by one,
-     * from the table to the next table. However, threads claim small
-     * blocks of indices to transfer (via field transferIndex) before
-     * doing so, reducing contention.  A generation stamp in field
-     * sizeCtl ensures that resizings do not overlap. Because we are
-     * using power-of-two expansion, the elements from each bin must
-     * either stay at same index, or move with a power of two
-     * offset. We eliminate unnecessary node creation by catching
-     * cases where old nodes can be reused because their next fields
-     * won't change.  On average, only about one-sixth of them need
-     * cloning when a table doubles. The nodes they replace will be
-     * garbage collectable as soon as they are no longer referenced by
-     * any reader thread that may be in the midst of concurrently
-     * traversing table.  Upon transfer, the old table bin contains
-     * only a special forwarding node (with hash field "MOVED") that
-     * contains the next table as its key. On encountering a
-     * forwarding node, access and update operations restart, using
-     * the new table.
+     * 当占用率超过百分比阈值时（名义上为0.75，但见下文），表会调整大小。
+     * 任何注意到桶已满的线程都可以在启动线程分配并设置替换数组后协助调整大小。
+     * 然而，这些其他线程可能会继续插入等，而不是停滞。
+     * TreeBins的使用保护我们免受在调整大小过程中过度填充的最坏情况影响。
+     * 调整大小通过一个接一个地将桶从表转移到下一个表来进行。
+     * 但是，线程在转移前要求小块索引（通过transferIndex字段），从而减少竞争。
+     * 字段sizeCtl中的代表标记确保调整大小不会重叠。
+     * 因为我们使用2次幂扩展，每个桶中的元素必须保持在相同索引位置，或者以2的幂偏移移动。
+     * 我们通过捕获旧节点可以被重用的情况，消除了不必要的节点创建，因为它们的next字段不会改变。
+     * 平均而言，当表容量加倍时，只有约六分之一的节点需要克隆。
+     * 它们替换的节点将在不再被可能正在并发遍历表的任何读取线程引用后立即可垃圾回收。
+     * 转移后，旧表桶仅包含一个特殊的转发节点（hash字段为"MOVED"），其键是下一个表。
+     * 当遇到转发节点时，访问和更新操作重新启动，使用新表。
      *
-     * Each bin transfer requires its bin lock, which can stall
-     * waiting for locks while resizing. However, because other
-     * threads can join in and help resize rather than contend for
-     * locks, average aggregate waits become shorter as resizing
-     * progresses.  The transfer operation must also ensure that all
-     * accessible bins in both the old and new table are usable by any
-     * traversal.  This is arranged in part by proceeding from the
-     * last bin (table.length - 1) up towards the first.  Upon seeing
-     * a forwarding node, traversals (see class Traverser) arrange to
-     * move to the new table without revisiting nodes.  To ensure that
-     * no intervening nodes are skipped even when moved out of order,
-     * a stack (see class TableStack) is created on first encounter of
-     * a forwarding node during a traversal, to maintain its place if
-     * later processing the current table. The need for these
-     * save/restore mechanics is relatively rare, but when one
-     * forwarding node is encountered, typically many more will be.
-     * So Traversers use a simple caching scheme to avoid creating so
-     * many new TableStack nodes. (Thanks to Peter Levart for
-     * suggesting use of a stack here.)
+     * 每个桶转移需要其桶锁，在调整大小时可能会因等待锁而停滞。
+     * 然而，因为其他线程可以加入并帮助调整大小，而不是竞争锁，随着调整进展，平均聚合等待时间变短。
+     * 转移操作还必须确保任何遍历可以使用旧表和新表中所有可访问的桶。
+     * 这部分通过从最后一个桶（table.length - 1）向上朝第一个桶进行来安排。
+     * 当看到转发节点时，遍历（参见Traverser类）安排移动到新表，而不重新访问节点。
+     * 为确保即使在无序移动时也不会跳过中间节点，在遍历过程中首次遇到转发节点时会创建一个栈（参见TableStack类），以便在稍后处理当前表时维护其位置。
+     * 这些保存/恢复机制的需求相对较少，但当遇到一个转发节点时，通常会遇到更多。
+     * 因此，Traverser使用简单的缓存方案来避免创建太多新的TableStack节点。
+     * （感谢Peter Levart建议在这里使用栈。）
      *
-     * The traversal scheme also applies to partial traversals of
-     * ranges of bins (via an alternate Traverser constructor)
-     * to support partitioned aggregate operations.  Also, read-only
-     * operations give up if ever forwarded to a null table, which
-     * provides support for shutdown-style clearing, which is also not
-     * currently implemented.
+     * 遍历方案还适用于桶范围的部分遍历（通过备用Traverser构造函数），以支持分区聚合操作。
+     * 此外，只读操作如果曾转发到空表就会放弃，这为关闭式清除提供支持，目前尚未实现。
      *
-     * Lazy table initialization minimizes footprint until first use,
-     * and also avoids resizings when the first operation is from a
-     * putAll, constructor with map argument, or deserialization.
-     * These cases attempt to override the initial capacity settings,
-     * but harmlessly fail to take effect in cases of races.
+     * 延迟表初始化最小化首次使用前的占用空间，并避免第一个操作来自putAll、带映射参数的构造函数或反序列化时的调整大小。
+     * 这些情况尝试覆盖初始容量设置，但在竞争情况下无害地失效。
      *
-     * The element count is maintained using a specialization of
-     * LongAdder. We need to incorporate a specialization rather than
-     * just use a LongAdder in order to access implicit
-     * contention-sensing that leads to creation of multiple
-     * CounterCells.  The counter mechanics avoid contention on
-     * updates but can encounter cache thrashing if read too
-     * frequently during concurrent access. To avoid reading so often,
-     * resizing under contention is attempted only upon adding to a
-     * bin already holding two or more nodes. Under uniform hash
-     * distributions, the probability of this occurring at threshold
-     * is around 13%, meaning that only about 1 in 8 puts check
-     * threshold (and after resizing, many fewer do so).
+     * 元素计数使用LongAdder的一种特殊化。
+     * 我们需要合并一个特殊化，而不仅仅使用LongAdder，以访问导致创建多个CounterCells的隐式竞争感知。
+     * 计数器机制避免更新时的竞争，但在并发访问期间如果频繁读取，可能会遇到缓存抖动。
+     * 为避免过于频繁的读取，只有当向已经包含两个或更多节点的桶添加时，才会尝试在竞争下调整大小。
+     * 在均匀哈希分布下，这在阈值处发生的概率约为13%，意味着仅约1/8的put操作检查阈值（且调整大小后，更少的操作会这样做）。
      *
-     * TreeBins use a special form of comparison for search and
-     * related operations (which is the main reason we cannot use
-     * existing collections such as TreeMaps). TreeBins contain
-     * Comparable elements, but may contain others, as well as
-     * elements that are Comparable but not necessarily Comparable for
-     * the same T, so we cannot invoke compareTo among them. To handle
-     * this, the tree is ordered primarily by hash value, then by
-     * Comparable.compareTo order if applicable.  On lookup at a node,
-     * if elements are not comparable or compare as 0 then both left
-     * and right children may need to be searched in the case of tied
-     * hash values. (This corresponds to the full list search that
-     * would be necessary if all elements were non-Comparable and had
-     * tied hashes.) On insertion, to keep a total ordering (or as
-     * close as is required here) across rebalancings, we compare
-     * classes and identityHashCodes as tie-breakers. The red-black
-     * balancing code is updated from pre-jdk-collections
-     * (http://gee.cs.oswego.edu/dl/classes/collections/RBCell.java)
-     * based in turn on Cormen, Leiserson, and Rivest "Introduction to
-     * Algorithms" (CLR).
+     * TreeBins对搜索和相关操作使用特殊形式的比较（这是我们不能使用现有集合如TreeMaps的主要原因）。
+     * TreeBins包含可比较元素，但也可能包含其他元素，以及可比较但不一定为同一T可比较的元素，因此我们无法在它们之间调用compareTo。
+     * 为解决这个问题，树主要按哈希值排序，然后在适用的情况下按Comparable.compareTo顺序排序。
+     * 在节点查找时，如果元素不可比较或比较结果为0，则在哈希值相等的情况下可能需要搜索左右子节点。
+     * （这对应于如果所有元素都不可比较并且有相等哈希值时所需的完整链表搜索。）
+     * 在插入时，为保持重新平衡过程中的总体排序（或此处所需的接近度），我们比较类和identityHashCodes作为决胜手段。
+     * 红黑平衡代码更新自pre-jdk-collections
+     * （http://gee.cs.oswego.edu/dl/classes/collections/RBCell.java），
+     * 基于Cormen，Leiserson和Rivest的《算法导论》（CLR）。
      *
-     * TreeBins also require an additional locking mechanism.  While
-     * list traversal is always possible by readers even during
-     * updates, tree traversal is not, mainly because of tree-rotations
-     * that may change the root node and/or its linkages.  TreeBins
-     * include a simple read-write lock mechanism parasitic on the
-     * main bin-synchronization strategy: Structural adjustments
-     * associated with an insertion or removal are already bin-locked
-     * (and so cannot conflict with other writers) but must wait for
-     * ongoing readers to finish. Since there can be only one such
-     * waiter, we use a simple scheme using a single "waiter" field to
-     * block writers.  However, readers need never block.  If the root
-     * lock is held, they proceed along the slow traversal path (via
-     * next-pointers) until the lock becomes available or the list is
-     * exhausted, whichever comes first. These cases are not fast, but
-     * maximize aggregate expected throughput.
+     * TreeBins还需要额外的锁定机制。虽然即使在更新期间读取者总能遍历链表，
+     * 树的遍历则不然，主要是因为可能改变根节点和/或其链接的树旋转。
+     * TreeBins包含一个简单的读写锁机制，寄生于主要的桶同步策略上：
+     * 与插入或删除相关的结构调整已经是桶锁定的（因此不能与其他写者冲突），但必须等待进行中的读者完成。
+     * 由于只能有一个这样的等待者，我们使用一个简单的方案，使用单个"waiter"字段来阻塞写者。然而，读者从不需要阻塞。
+     * 如果持有根锁，它们沿着慢速遍历路径（通过next指针）前进，直到锁变为可用或链表耗尽，以先到者为准。
+     * 这些情况不快，但最大化了总体预期吞吐量。
      *
-     * Maintaining API and serialization compatibility with previous
-     * versions of this class introduces several oddities. Mainly: We
-     * leave untouched but unused constructor arguments refering to
-     * concurrencyLevel. We accept a loadFactor constructor argument,
-     * but apply it only to initial table capacity (which is the only
-     * time that we can guarantee to honor it.) We also declare an
-     * unused "Segment" class that is instantiated in minimal form
-     * only when serializing.
+     * 维护与此类之前版本的API和序列化兼容性引入了几个奇怪之处。
+     * 主要是：我们保留了未使用但涉及concurrencyLevel的构造函数参数不变。
+     * 我们接受loadFactor构造函数参数，但仅将其应用于初始表容量（这是我们能保证履行它的唯一时机）。
+     * 我们还声明了一个未使用的"Segment"类，仅在序列化时以最小形式实例化。
      *
-     * Also, solely for compatibility with previous versions of this
-     * class, it extends AbstractMap, even though all of its methods
-     * are overridden, so it is just useless baggage.
+     * 此外，仅为与此类之前版本兼容，它扩展了AbstractMap，尽管其所有方法都被重写，所以这只是无用的包袱。
      *
-     * This file is organized to make things a little easier to follow
-     * while reading than they might otherwise: First the main static
-     * declarations and utilities, then fields, then main public
-     * methods (with a few factorings of multiple public methods into
-     * internal ones), then sizing methods, trees, traversers, and
-     * bulk operations.
+     * 这个文件的组织方式使阅读时比其他方式更容易跟踪：
+     * 首先是主要静态声明和实用工具，然后是字段，
+     * 然后是主要公共方法（将多个公共方法因子分解为内部方法），
+     * 然后是大小调整方法、树、遍历器和批量操作。
      */
 
     /* ---------------- Constants -------------- */
 
     /**
-     * The largest possible table capacity.  This value must be
-     * exactly 1<<30 to stay within Java array allocation and indexing
-     * bounds for power of two table sizes, and is further required
-     * because the top two bits of 32bit hash fields are used for
-     * control purposes.
+     * 可能的最大表容量。这个值必须恰好是1<<30，
+     * 以保持在2的幂大小的Java数组分配和索引边界之内，
+     * 并且是必需的，因为32位哈希字段的最高两位用于控制目的。
      */
     private static final int MAXIMUM_CAPACITY = 1 << 30;
 
     /**
-     * The default initial table capacity.  Must be a power of 2
-     * (i.e., at least 1) and at most MAXIMUM_CAPACITY.
+     * 默认初始表容量。
+     * 必须是2的幂(即，至少为1)且最多为MAXIMUM_CAPACITY。
      */
     private static final int DEFAULT_CAPACITY = 16;
 
     /**
-     * The largest possible (non-power of two) array size.
-     * Needed by toArray and related methods.
+     * 最大可能的（非2的幂）数组大小。
+     * toArray和相关方法需要使用。
      */
     static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
 
     /**
-     * The default concurrency level for this table. Unused but
-     * defined for compatibility with previous versions of this class.
+     * 此表的默认并发级别。
+     * 未被使用，但为了与此类的早期版本兼容而定义。
      */
     private static final int DEFAULT_CONCURRENCY_LEVEL = 16;
 
     /**
-     * The load factor for this table. Overrides of this value in
-     * constructors affect only the initial table capacity.  The
-     * actual floating point value isn't normally used -- it is
-     * simpler to use expressions such as {@code n - (n >>> 2)} for
-     * the associated resizing threshold.
+     * 此表的负载因子。在构造函数中覆盖此值仅影响初始表容量。
+     * 通常不使用实际浮点值 -- 使用诸如 {@code n - (n >>> 2)}
+     * 这样的表达式来表示相关的调整大小阈值会更简单。
      */
     private static final float LOAD_FACTOR = 0.75f;
 
     /**
-     * The bin count threshold for using a tree rather than list for a
-     * bin.  Bins are converted to trees when adding an element to a
-     * bin with at least this many nodes. The value must be greater
-     * than 2, and should be at least 8 to mesh with assumptions in
-     * tree removal about conversion back to plain bins upon
-     * shrinkage.
+     * 使用树而非链表作为桶的节点数阈值。
+     * 当向一个至少包含这么多节点的桶中添加元素时，桶会被转换为树结构。
+     * 该值必须大于2，并且应该至少为8，以配合树在收缩时转换回普通桶的相关假设。
      */
     static final int TREEIFY_THRESHOLD = 8;
 
     /**
-     * The bin count threshold for untreeifying a (split) bin during a
-     * resize operation. Should be less than TREEIFY_THRESHOLD, and at
-     * most 6 to mesh with shrinkage detection under removal.
+     * 在调整大小操作期间取消树化（拆分）桶的节点数阈值。
+     * 应该小于TREEIFY_THRESHOLD，并且最多为6，以便与移除操作下的收缩检测相匹配。
      */
     static final int UNTREEIFY_THRESHOLD = 6;
 
     /**
-     * The smallest table capacity for which bins may be treeified.
-     * (Otherwise the table is resized if too many nodes in a bin.)
-     * The value should be at least 4 * TREEIFY_THRESHOLD to avoid
-     * conflicts between resizing and treeification thresholds.
+     * 可能树化的最小表容量。
+     * （否则，如果一个桶中有太多节点，就会调整表的大小。）
+     * 该值应该至少为4 * TREEIFY_THRESHOLD，以避免调整大小和树化阈值之间的冲突。
      */
     static final int MIN_TREEIFY_CAPACITY = 64;
 
     /**
-     * Minimum number of rebinnings per transfer step. Ranges are
-     * subdivided to allow multiple resizer threads.  This value
-     * serves as a lower bound to avoid resizers encountering
-     * excessive memory contention.  The value should be at least
-     * DEFAULT_CAPACITY.
+     * 每个转移步骤的最小重新装箱数量。范围被细分以允许多个调整大小线程。
+     * 该值作为下界，以避免调整大小的线程遇到过度的内存争用。
+     * 该值应该至少为 DEFAULT_CAPACITY。
      */
     private static final int MIN_TRANSFER_STRIDE = 16;
 
     /**
-     * The number of bits used for generation stamp in sizeCtl.
-     * Must be at least 6 for 32bit arrays.
+     * 在sizeCtl中用于生成戳的位数。
+     * 对于32位数组，必须至少为6位。
      */
     private static int RESIZE_STAMP_BITS = 16;
 
     /**
-     * The maximum number of threads that can help resize.
-     * Must fit in 32 - RESIZE_STAMP_BITS bits.
+     * 可以帮助调整大小的最大线程数量。
+     * 必须适合 32 - RESIZE_STAMP_BITS 位。
      */
     private static final int MAX_RESIZERS = (1 << (32 - RESIZE_STAMP_BITS)) - 1;
 
     /**
-     * The bit shift for recording size stamp in sizeCtl.
+     * 在sizeCtl中记录大小标记的位移量。
      */
     private static final int RESIZE_STAMP_SHIFT = 32 - RESIZE_STAMP_BITS;
 
-    /*
-     * Encodings for Node hash fields. See above for explanation.
+    /**
+     * 节点哈希字段的编码。具体解释见上文。
      */
-    static final int MOVED     = -1; // hash for forwarding nodes
-    static final int TREEBIN   = -2; // hash for roots of trees
-    static final int RESERVED  = -3; // hash for transient reservations
-    static final int HASH_BITS = 0x7fffffff; // usable bits of normal node hash
+    static final int MOVED     = -1; // 用于迁移节点使用的哈希值
+    static final int TREEBIN   = -2; // 树的根节点的哈希值
+    static final int RESERVED  = -3; // 用于临时保留的哈希值
+    /**
+     * TODO:
+     *  计算普通节点的哈希值时使用的掩码，最高位为0，其余位全为1。
+     *  在{@link #spread(int)}中计算普通节点hash值时进行了与运算，保证运算结果为正数。
+     *  因为负数hash值有其他含义，见上述{@link #MOVED}，{@link #TREEBIN}，{@link #RESERVED}特殊变量。
+     */
+    static final int HASH_BITS = 0x7fffffff;
 
-    /** Number of CPUS, to place bounds on some sizings */
+    /** CPU的数量，用于对某些大小进行限制 */
     static final int NCPU = Runtime.getRuntime().availableProcessors();
 
-    /** For serialization compatibility. */
+    /** 为了序列化兼容性。*/
     private static final ObjectStreamField[] serialPersistentFields = {
         new ObjectStreamField("segments", Segment[].class),
         new ObjectStreamField("segmentMask", Integer.TYPE),
@@ -609,12 +426,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Nodes -------------- */
 
     /**
-     * Key-value entry.  This class is never exported out as a
-     * user-mutable Map.Entry (i.e., one supporting setValue; see
-     * MapEntry below), but can be used for read-only traversals used
-     * in bulk tasks.  Subclasses of Node with a negative hash field
-     * are special, and contain null keys and values (but are never
-     * exported).  Otherwise, keys and vals are never null.
+     * 键值条目。
+     * 此类永远不会作为用户可变的Map.Entry导出（即支持setValue的那种；参见下面的MapEntry），
+     * 但可用于批量任务中的只读遍历。
+     * Node的具有负哈希字段的子类是特殊的，包含null键和值（但永远不会被导出）。
+     * 否则，键和值永远不为null。
      */
     static class Node<K,V> implements Map.Entry<K,V> {
         final int hash;
@@ -647,7 +463,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Virtualized support for map.get(); overridden in subclasses.
+         * 对map.get()的虚拟化支持；在子类中被重写。
          */
         Node<K,V> find(int h, Object k) {
             Node<K,V> e = this;
@@ -666,28 +482,22 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Static utilities -------------- */
 
     /**
-     * Spreads (XORs) higher bits of hash to lower and also forces top
-     * bit to 0. Because the table uses power-of-two masking, sets of
-     * hashes that vary only in bits above the current mask will
-     * always collide. (Among known examples are sets of Float keys
-     * holding consecutive whole numbers in small tables.)  So we
-     * apply a transform that spreads the impact of higher bits
-     * downward. There is a tradeoff between speed, utility, and
-     * quality of bit-spreading. Because many common sets of hashes
-     * are already reasonably distributed (so don't benefit from
-     * spreading), and because we use trees to handle large sets of
-     * collisions in bins, we just XOR some shifted bits in the
-     * cheapest possible way to reduce systematic lossage, as well as
-     * to incorporate impact of the highest bits that would otherwise
-     * never be used in index calculations because of table bounds.
+     * 将哈希值的高位比特向下扩散（通过异或运算）到低位，并强制最高位为0。
+     * 由于表使用2的幂掩码，仅在当前掩码以上位置有差异的哈希集合将始终发生冲突。
+     * （已知的例子包括在小型表中持有连续整数的Float键集合。）
+     * 因此，我们应用一种变换，将高位比特的影响向下扩散。
+     * 在速度、实用性和比特扩散质量之间存在权衡。
+     * 由于许多常见的哈希集合已经具有合理的分布（因此不会从扩散中受益），并且由于我们使用树结构处理桶中的大量冲突，
+     * 我们只是以最简单的方式异或一些移位的位，以减少系统性的损失，
+     * 同时还能将原本因表边界限制而永远不会用于索引计算的最高位的影响纳入考虑。
      */
     static final int spread(int h) {
         return (h ^ (h >>> 16)) & HASH_BITS;
     }
 
     /**
-     * Returns a power of two table size for the given desired capacity.
-     * See Hackers Delight, sec 3.2
+     * 返回给定所需容量的二次幂表大小。
+     * 参见《Hacker's Delight》，第3.2节
      */
     private static final int tableSizeFor(int c) {
         int n = c - 1;
@@ -700,8 +510,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns x's Class if it is of the form "class C implements
-     * Comparable<C>", else null.
+     * 如果x的形式为"class C implements Comparable<C>"，则返回x的Class，否则返回null。
      */
     static Class<?> comparableClassFor(Object x) {
         if (x instanceof Comparable) {
@@ -723,8 +532,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns k.compareTo(x) if x matches kc (k's screened comparable
-     * class), else 0.
+     * 如果x匹配kc（k的筛选后的可比较类），则返回k.compareTo(x)，否则返回0。
      */
     @SuppressWarnings({"rawtypes","unchecked"}) // for cast to Comparable
     static int compareComparables(Class<?> kc, Object k, Object x) {
@@ -734,32 +542,30 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
 
     /* ---------------- Table element access -------------- */
 
-    /*
-     * Volatile access methods are used for table elements as well as
-     * elements of in-progress next table while resizing.  All uses of
-     * the tab arguments must be null checked by callers.  All callers
-     * also paranoically precheck that tab's length is not zero (or an
-     * equivalent check), thus ensuring that any index argument taking
-     * the form of a hash value anded with (length - 1) is a valid
-     * index.  Note that, to be correct wrt arbitrary concurrency
-     * errors by users, these checks must operate on local variables,
-     * which accounts for some odd-looking inline assignments below.
-     * Note that calls to setTabAt always occur within locked regions,
-     * and so in principle require only release ordering, not
-     * full volatile semantics, but are currently coded as volatile
-     * writes to be conservative.
+    /**
+     * 用于表元素以及在调整大小时正在进行中的下一个表的元素都使用了Volatile访问方法。
+     * 对tab参数的所有使用都必须由调用者进行空值检查。
+     * 所有调用者还会偏执地预先检查tab的长度不为零（或等效检查），
+     * 从而确保任何采用哈希值与(length - 1)相与形式的索引参数是有效索引。
+     * 请注意，为了在用户任意并发错误方面保持正确，这些检查必须在局部变量上操作，这解释了下面一些看起来奇怪的内联赋值。
+     * 注意，对setTabAt的调用总是发生在锁定区域内，
+     * 因此原则上只需要释放顺序，而不是完整的volatile语义，
+     * 但目前被编码为volatile写入，以保持保守性。
      */
 
     @SuppressWarnings("unchecked")
+    // TODO:一句话总结，获取表中指定索引位置的节点，即获取 Node[]中第 i个 Node
     static final <K,V> Node<K,V> tabAt(Node<K,V>[] tab, int i) {
         return (Node<K,V>)U.getObjectVolatile(tab, ((long)i << ASHIFT) + ABASE);
     }
 
+    // TODO:一句话总结，比较并交换表中指定索引位置的节点，即cas修改Node[]中第i个Node的值，c为旧值，v为新值
     static final <K,V> boolean casTabAt(Node<K,V>[] tab, int i,
                                         Node<K,V> c, Node<K,V> v) {
         return U.compareAndSwapObject(tab, ((long)i << ASHIFT) + ABASE, c, v);
     }
 
+    // TODO:一句话总结，设置表中指定索引位置的节点，即直接修改Node[]中第i个Node的值，v为新值
     static final <K,V> void setTabAt(Node<K,V>[] tab, int i, Node<K,V> v) {
         U.putObjectVolatile(tab, ((long)i << ASHIFT) + ABASE, v);
     }
@@ -767,45 +573,52 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Fields -------------- */
 
     /**
-     * The array of bins. Lazily initialized upon first insertion.
-     * Size is always a power of two. Accessed directly by iterators.
+     * 存储桶的数组。在第一次插入时延迟初始化。
+     * 大小始终是2的幂。可被迭代器直接访问。
+     *
+     * TODO:一句话总结，散列表。
      */
     transient volatile Node<K,V>[] table;
 
     /**
-     * The next table to use; non-null only while resizing.
+     * 要使用的下一个表; 仅在调整大小期间非空。
+     *
+     * TODO:一句话总结，扩容时的新表。
      */
     private transient volatile Node<K,V>[] nextTable;
 
     /**
-     * Base counter value, used mainly when there is no contention,
-     * but also as a fallback during table initialization
-     * races. Updated via CAS.
+     * 基础计数器值，主要在没有竞争时使用，但也作为表初始化竞争期间的后备选项。通过CAS更新。
      */
     private transient volatile long baseCount;
 
     /**
-     * Table initialization and resizing control.  When negative, the
-     * table is being initialized or resized: -1 for initialization,
-     * else -(1 + the number of active resizing threads).  Otherwise,
-     * when table is null, holds the initial table size to use upon
-     * creation, or 0 for default. After initialization, holds the
-     * next element count value upon which to resize the table.
+     * 表初始化和调整大小控制。当为负数时，表正在初始化或调整大小：
+     * -1表示初始化，否则为-(1 + 活动调整大小线程的数量)。
+     * 当table为null时，保存创建时使用的初始表大小，或者为0表示默认大小。
+     * 初始化后，保存下一个元素计数值，超过该值时将调整表的大小。
+     *
+     * TODO:
+     *  总结内容如下:
+     *      1.sizeCtl = -1时，表示正在初始化散列表。
+     *      2.sizeCtl < -1时，表示正在进行扩容操作。
+     *      3.sizeCtl = 0时，表示散列表没有初始化。
+     *      4.sizeCtl > 0时，散列表已经初始化，则表示散列表的扩容阈值。
      */
     private transient volatile int sizeCtl;
 
     /**
-     * The next table index (plus one) to split while resizing.
+     * 调整大小时要分割的下一个表索引（加一）。
      */
     private transient volatile int transferIndex;
 
     /**
-     * Spinlock (locked via CAS) used when resizing and/or creating CounterCells.
+     * 自旋锁（通过CAS锁定），用于调整大小和/或创建CounterCells时使用。
      */
     private transient volatile int cellsBusy;
 
     /**
-     * Table of counter cells. When non-null, size is a power of 2.
+     * 计数单元格的表。当非空时，大小是2的幂。
      */
     private transient volatile CounterCell[] counterCells;
 
@@ -818,20 +631,16 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Public operations -------------- */
 
     /**
-     * Creates a new, empty map with the default initial table size (16).
+     * 创建一个新的、空的映射，使用默认的初始表大小（16）。
      */
     public ConcurrentHashMap() {
     }
 
     /**
-     * Creates a new, empty map with an initial table size
-     * accommodating the specified number of elements without the need
-     * to dynamically resize.
+     * 创建一个新的、空的映射，初始表大小能够容纳指定数量的元素，而无需动态调整大小。
      *
-     * @param initialCapacity The implementation performs internal
-     * sizing to accommodate this many elements.
-     * @throws IllegalArgumentException if the initial capacity of
-     * elements is negative
+     * @param initialCapacity 实现执行内部大小调整以容纳这么多元素。
+     * @throws IllegalArgumentException 如果元素的初始容量为负数
      */
     public ConcurrentHashMap(int initialCapacity) {
         if (initialCapacity < 0)
@@ -843,9 +652,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Creates a new map with the same mappings as the given map.
+     * 创建一个具有与给定映射相同映射关系的新映射。
      *
-     * @param m the map
+     * @param m 给定的映射
      */
     public ConcurrentHashMap(Map<? extends K, ? extends V> m) {
         this.sizeCtl = DEFAULT_CAPACITY;
@@ -853,17 +662,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Creates a new, empty map with an initial table size based on
-     * the given number of elements ({@code initialCapacity}) and
-     * initial table density ({@code loadFactor}).
+     * 创建一个新的、空的映射，其初始表大小基于给定的元素数量（{@code initialCapacity}）和初始表密度（{@code loadFactor}）。
      *
-     * @param initialCapacity the initial capacity. The implementation
-     * performs internal sizing to accommodate this many elements,
-     * given the specified load factor.
-     * @param loadFactor the load factor (table density) for
-     * establishing the initial table size
-     * @throws IllegalArgumentException if the initial capacity of
-     * elements is negative or the load factor is nonpositive
+     * @param initialCapacity 初始容量。实现会根据指定的负载因子执行内部大小调整以容纳这么多元素。
+     * @param loadFactor 负载因子（表密度），用于确定初始表大小
+     * @throws IllegalArgumentException 如果元素的初始容量为负数或负载因子不是正数
      *
      * @since 1.6
      */
@@ -872,22 +675,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Creates a new, empty map with an initial table size based on
-     * the given number of elements ({@code initialCapacity}), table
-     * density ({@code loadFactor}), and number of concurrently
-     * updating threads ({@code concurrencyLevel}).
+     * 创建一个新的、空的映射，其初始表大小基于给定的元素数量（{@code initialCapacity}）、表密度（{@code loadFactor}），
+     * 以及并发更新线程的数量（{@code concurrencyLevel}）。
      *
-     * @param initialCapacity the initial capacity. The implementation
-     * performs internal sizing to accommodate this many elements,
-     * given the specified load factor.
-     * @param loadFactor the load factor (table density) for
-     * establishing the initial table size
-     * @param concurrencyLevel the estimated number of concurrently
-     * updating threads. The implementation may use this value as
-     * a sizing hint.
-     * @throws IllegalArgumentException if the initial capacity is
-     * negative or the load factor or concurrencyLevel are
-     * nonpositive
+     * @param initialCapacity 初始容量。实现会根据指定的负载因子执行内部大小调整以容纳这么多元素。
+     * @param loadFactor 负载因子（表密度），用于确定初始表大小
+     * @param concurrencyLevel 估计的并发更新线程数量。实现可能会将此值用作大小调整提示。
+     * @throws IllegalArgumentException 如果初始容量为负数或负载因子或并发级别不是正数
      */
     public ConcurrentHashMap(int initialCapacity,
                              float loadFactor, int concurrencyLevel) {
@@ -921,27 +715,44 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the value to which the specified key is mapped,
-     * or {@code null} if this map contains no mapping for the key.
+     * 返回指定键所映射到的值，如果此映射不包含该键的映射关系，则返回 {@code null}。
      *
-     * <p>More formally, if this map contains a mapping from a key
-     * {@code k} to a value {@code v} such that {@code key.equals(k)},
-     * then this method returns {@code v}; otherwise it returns
-     * {@code null}.  (There can be at most one such mapping.)
+     * <p>更正式地说，如果此映射包含从键{@code k} 到值 {@code v} 的映射关系，
+     * 使得 {@code key.equals(k)}，则此方法返回 {@code v}；否则返回{@code null}。（最多只能有一个这样的映射关系。）
      *
-     * @throws NullPointerException if the specified key is null
+     * @throws NullPointerException 如果指定的键为 null
      */
     public V get(Object key) {
+        /**
+         * TODO:
+         *  变量说明:
+         *      tab: 当前的散列表
+         *      e: 当前桶中的第一个节点
+         *      p: 查询到的节点
+         *      n: 散列表的长度
+         *      eh: 当前桶中第一个节点的哈希值
+         *      ek: 当前桶中第一个节点的键
+         */
         Node<K,V>[] tab; Node<K,V> e, p; int n, eh; K ek;
+        // 计算哈希值
         int h = spread(key.hashCode());
+        // TODO:计算当前key的桶索引位置，获取当前桶中的第一个节点e，判断第一个节点是否为null
         if ((tab = table) != null && (n = tab.length) > 0 &&
             (e = tabAt(tab, (n - 1) & h)) != null) {
+            /**
+             * TODO:
+             *  疑问:该if条件为什么要判断eh == h呢？通过传入key的哈希值计算到当前桶的索引位置，那么当前桶的所有节点的哈希值不应该是相同的吗？
+             *  回答:因为存在不同hash值的key可能会被映射到同一个桶中，所以这里需要判断第一个节点e的哈希值eh是否等于当前key的哈希值h。
+             */
             if ((eh = e.hash) == h) {
+                // TODO:进一步判断当前桶的第一个节点e的key是否等于传入的key，因为存在不同key的hash值相同的情况，所以需要进一步判断key是否相等。
                 if ((ek = e.key) == key || (ek != null && key.equals(ek)))
                     return e.val;
             }
+            // TODO:如果第一个节点e的哈希值eh小于0，说明当前桶是一个转发节点ForwardingNode或树头节点TreeBin，需要调用特殊节点的find方法查找对应的值。
             else if (eh < 0)
                 return (p = e.find(h, key)) != null ? p.val : null;
+            // TODO:执行到这里时，说明当前桶是正常链表结构，直接遍历链表查找对应的值。
             while ((e = e.next) != null) {
                 if (e.hash == h &&
                     ((ek = e.key) == key || (ek != null && key.equals(ek))))
@@ -952,27 +763,23 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Tests if the specified object is a key in this table.
+     * 测试指定的对象是否是此表中的键。
      *
-     * @param  key possible key
-     * @return {@code true} if and only if the specified object
-     *         is a key in this table, as determined by the
-     *         {@code equals} method; {@code false} otherwise
-     * @throws NullPointerException if the specified key is null
+     * @param  key 可能的键
+     * @return {@code true} 当且仅当指定的对象是此表中的键（由{@code equals}方法确定）时返回true；否则返回{@code false}
+     * @throws NullPointerException 如果指定的键为null
      */
     public boolean containsKey(Object key) {
         return get(key) != null;
     }
 
     /**
-     * Returns {@code true} if this map maps one or more keys to the
-     * specified value. Note: This method may require a full traversal
-     * of the map, and is much slower than method {@code containsKey}.
+     * 如果此映射将一个或多个键映射到指定的值，则返回{@code true}。
+     * 注意：此方法可能需要对映射进行完整遍历，比方法{@code containsKey}慢得多。
      *
-     * @param value value whose presence in this map is to be tested
-     * @return {@code true} if this map maps one or more keys to the
-     *         specified value
-     * @throws NullPointerException if the specified value is null
+     * @param value 测试在此映射中存在的值
+     * @return {@code true} 如果此映射将一个或多个键映射到指定的值
+     * @throws NullPointerException 如果指定的值为null
      */
     public boolean containsValue(Object value) {
         if (value == null)
@@ -990,46 +797,79 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Maps the specified key to the specified value in this table.
-     * Neither the key nor the value can be null.
+     * 将指定的键映射到此表中的指定值。
+     * 键和值都不能为null。
      *
-     * <p>The value can be retrieved by calling the {@code get} method
-     * with a key that is equal to the original key.
+     * <p>可以通过使用等于原始键的键调用{@code get}方法来检索该值。
      *
-     * @param key key with which the specified value is to be associated
-     * @param value value to be associated with the specified key
-     * @return the previous value associated with {@code key}, or
-     *         {@code null} if there was no mapping for {@code key}
-     * @throws NullPointerException if the specified key or value is null
+     * @param key 与指定值相关联的键
+     * @param value 要与指定键相关联的值
+     * @return 先前与{@code key}关联的值，如果{@code key}没有映射关系，则返回{@code null}
+     * @throws NullPointerException 如果指定的键或值为null
      */
     public V put(K key, V value) {
         return putVal(key, value, false);
     }
 
-    /** Implementation for put and putIfAbsent */
+    /**
+     * put 和 putIfAbsent 方法的具体实现。
+     * TODO:当put操作是更新操作时，如果onlyIfAbsent为false，则会用新值覆盖旧值；如果onlyIfAbsent为true，则不会覆盖旧值。
+     */
     final V putVal(K key, V value, boolean onlyIfAbsent) {
+        // 参数检验
         if (key == null || value == null) throw new NullPointerException();
+        // 计算哈希值，其中spread方法会综合高位低位，具有更好的 hash性
         int hash = spread(key.hashCode());
         int binCount = 0;
         for (Node<K,V>[] tab = table;;) {
+            /**
+             * TODO:
+             *  疑问:为啥tab变量只在循环前赋值？而不是同其他变量一样在循环体内部每次都赋值？在循环体内部赋值不是更好应对并发情况吗？
+             *  变量说明:
+             *      tab: 当前的表数组
+             *      n: 当前散列表的长度
+             *      i: 根据当前键值对Entry，计算其在散列表中的桶索引位置
+             *      f: 当前桶中的第一个节点
+             *      fh: 当前桶中第一个节点的哈希值
+             */
             Node<K,V> f; int n, i, fh;
+            // TODO:如果if条件为true，说明当前散列表未初始化或长度为0，则需要初始化散列表
             if (tab == null || (n = tab.length) == 0)
                 tab = initTable();
+            // TODO:执行到这里时，说明散列表已经初始化且长度不为0，则接下来进行插入操作
+            /**
+             * TODO:
+             *  该else if分支的逻辑:
+             *      1.首先计算当前键值对的桶索引位置i
+             *      2.然后使用{@link #tabAt}方法获取当前桶位置i的第一个节点f
+             *      3.最后判断当前桶位置i的第一个节点f是否为null。
+             *        如果f为null，则内部尝试使用CAS方式，将当前键值对作为新节点插入到桶位置i中。如果插入成功，则跳出循环。如果插入失败，则继续循环。
+             */
             else if ((f = tabAt(tab, i = (n - 1) & hash)) == null) {
                 if (casTabAt(tab, i, null,
                              new Node<K,V>(hash, key, value, null)))
                     break;                   // no lock when adding to empty bin
             }
+            /**
+             * TODO:
+             *  如果当前桶的第一个节点f不为null，且f的hash值为MOVED，说明其他线程正在进行扩容操作，正在转移节点。
+             *  当前线程可以调用helpTransfer方法，帮助完成转移节点操作。完成之后，继续循环。
+             */
             else if ((fh = f.hash) == MOVED)
                 tab = helpTransfer(tab, f);
             else {
+                // TODO:执行到这里时，说明当前桶位置存在节点，且其他线程没有进行扩容操作。此时不能确定当前桶是正常链表结构，还是树结构。
                 V oldVal = null;
+                // TODO:锁住当前桶，防止其他线程对该桶进行操作。
                 synchronized (f) {
+                    // TODO:双重检查，可能存在其他线程改变了当前桶位置i的第一个节点f。
                     if (tabAt(tab, i) == f) {
+                        // TODO:如第一个节点的hash值fh>=0，则是整数，说明节点是正常链表节点。
                         if (fh >= 0) {
                             binCount = 1;
                             for (Node<K,V> e = f;; ++binCount) {
                                 K ek;
+                                // TODO:如果该if条件为true，说明是更新操作。
                                 if (e.hash == hash &&
                                     ((ek = e.key) == key ||
                                      (ek != null && key.equals(ek)))) {
@@ -1039,6 +879,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                                     break;
                                 }
                                 Node<K,V> pred = e;
+                                // TODO:如果该if条件为true，说明已经遍历到链表末尾，当前put操作是添加操作。
                                 if ((e = e.next) == null) {
                                     pred.next = new Node<K,V>(hash, key,
                                                               value, null);
@@ -1046,9 +887,16 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                                 }
                             }
                         }
+                        // TODO:判断当前桶的第一个节点f是否是树结构。
                         else if (f instanceof TreeBin) {
                             Node<K,V> p;
                             binCount = 2;
+                            /**
+                             * TODO:
+                             *  调用树节点的putTreeVal方法，尝试将键值对插入到树中，其返回值是树节点类型。
+                             *  如果返回值为null，说明是添加操作，插入成功。
+                             *  如果返回值不为null，说明是更新操作，返回值p是key对应的树节点。
+                             */
                             if ((p = ((TreeBin<K,V>)f).putTreeVal(hash, key,
                                                            value)) != null) {
                                 oldVal = p.val;
@@ -1059,6 +907,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                     }
                 }
                 if (binCount != 0) {
+                    // TODO:如果当前桶的节点数大于等于TREEIFY_THRESHOLD，则将当前桶转换为树结构。
                     if (binCount >= TREEIFY_THRESHOLD)
                         treeifyBin(tab, i);
                     if (oldVal != null)
@@ -1067,16 +916,16 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                 }
             }
         }
+        // 增加size计数
         addCount(1L, binCount);
         return null;
     }
 
     /**
-     * Copies all of the mappings from the specified map to this one.
-     * These mappings replace any mappings that this map had for any of the
-     * keys currently in the specified map.
+     * 将指定映射中的所有映射关系复制到此映射中。
+     * 这些映射关系会替换此映射中与指定映射中当前键相对应的所有映射关系。
      *
-     * @param m mappings to be stored in this map
+     * @param m 要存储在此映射中的映射关系
      */
     public void putAll(Map<? extends K, ? extends V> m) {
         tryPresize(m.size());
@@ -1085,22 +934,21 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Removes the key (and its corresponding value) from this map.
-     * This method does nothing if the key is not in the map.
+     * 从此映射中移除键（及其对应的值）。
+     * 如果键不在映射中，则此方法不执行任何操作。
      *
-     * @param  key the key that needs to be removed
-     * @return the previous value associated with {@code key}, or
-     *         {@code null} if there was no mapping for {@code key}
-     * @throws NullPointerException if the specified key is null
+     * @param  key 需要被移除的键
+     * @return 先前与{@code key}关联的值，如果{@code key}没有映射关系，则返回{@code null}
+     * @throws NullPointerException 如果指定的键为null
      */
     public V remove(Object key) {
         return replaceNode(key, null, null);
     }
 
     /**
-     * Implementation for the four public remove/replace methods:
-     * Replaces node value with v, conditional upon match of cv if
-     * non-null.  If resulting value is null, delete.
+     * 四个公共移除/替换方法的实现：
+     * 将节点值替换为v，条件是如果cv非空则与cv匹配。
+     * 如果替换后的值为null，则删除该节点。
      */
     final V replaceNode(Object key, V value, Object cv) {
         int hash = spread(key.hashCode());
@@ -1174,7 +1022,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Removes all of the mappings from this map.
+     * 移除此映射中的所有映射关系。
      */
     public void clear() {
         long delta = 0L; // negative number of deletions
@@ -1209,22 +1057,20 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Set} view of the keys contained in this map.
-     * The set is backed by the map, so changes to the map are
-     * reflected in the set, and vice-versa. The set supports element
-     * removal, which removes the corresponding mapping from this map,
-     * via the {@code Iterator.remove}, {@code Set.remove},
-     * {@code removeAll}, {@code retainAll}, and {@code clear}
-     * operations.  It does not support the {@code add} or
-     * {@code addAll} operations.
+     * 返回此映射中包含的键的 {@link Set} 视图。
+     * 该集合由映射支持，因此对映射的更改会反映在集合中，反之亦然。
+     * 该集合支持元素移除，通过
+     * {@code Iterator.remove}、{@code Set.remove}、{@code removeAll}、{@code retainAll} 和 {@code clear}
+     * 操作来移除映射中相应的映射关系。
+     * 它不支持 {@code add} 或 {@code addAll} 操作。
      *
-     * <p>The view's iterators and spliterators are
-     * <a href="package-summary.html#Weakly"><i>weakly consistent</i></a>.
+     * <p>视图的迭代器和分割迭代器是
+     * <a href="package-summary.html#Weakly"><i>弱一致性的</i></a>。
      *
-     * <p>The view's {@code spliterator} reports {@link Spliterator#CONCURRENT},
-     * {@link Spliterator#DISTINCT}, and {@link Spliterator#NONNULL}.
+     * <p>视图的 {@code spliterator} 报告 {@link Spliterator#CONCURRENT}、
+     * {@link Spliterator#DISTINCT} 和 {@link Spliterator#NONNULL} 特性。
      *
-     * @return the set view
+     * @return 集合视图
      */
     public KeySetView<K,V> keySet() {
         KeySetView<K,V> ks;
@@ -1232,22 +1078,19 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Collection} view of the values contained in this map.
-     * The collection is backed by the map, so changes to the map are
-     * reflected in the collection, and vice-versa.  The collection
-     * supports element removal, which removes the corresponding
-     * mapping from this map, via the {@code Iterator.remove},
-     * {@code Collection.remove}, {@code removeAll},
-     * {@code retainAll}, and {@code clear} operations.  It does not
-     * support the {@code add} or {@code addAll} operations.
+     * 返回此映射中包含的值的 {@link Collection} 视图。
+     * 该集合由映射支持，因此对映射的更改会反映在集合中，反之亦然。
+     * 该集合支持元素移除，通过
+     * {@code Iterator.remove}、{@code Collection.remove}、{@code removeAll}、{@code retainAll} 和 {@code clear}
+     * 操作来移除映射中相应的映射关系。
+     * 它不支持{@code add} 或 {@code addAll} 操作。
      *
-     * <p>The view's iterators and spliterators are
-     * <a href="package-summary.html#Weakly"><i>weakly consistent</i></a>.
+     * <p>视图的迭代器和分割迭代器是
+     * <a href="package-summary.html#Weakly"><i>弱一致性的</i></a>。
      *
-     * <p>The view's {@code spliterator} reports {@link Spliterator#CONCURRENT}
-     * and {@link Spliterator#NONNULL}.
+     * <p>视图的 {@code spliterator} 报告 {@link Spliterator#CONCURRENT}和 {@link Spliterator#NONNULL} 特性。
      *
-     * @return the collection view
+     * @return 集合视图
      */
     public Collection<V> values() {
         ValuesView<K,V> vs;
@@ -1255,21 +1098,18 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Set} view of the mappings contained in this map.
-     * The set is backed by the map, so changes to the map are
-     * reflected in the set, and vice-versa.  The set supports element
-     * removal, which removes the corresponding mapping from the map,
-     * via the {@code Iterator.remove}, {@code Set.remove},
-     * {@code removeAll}, {@code retainAll}, and {@code clear}
-     * operations.
+     * 返回此映射中包含的映射关系的 {@link Set} 视图。
+     * 该集合由映射支持，因此对映射的更改会反映在集合中，反之亦然。
+     * 该集合支持元素移除，通过
+     * {@code Iterator.remove}、{@code Set.remove}、{@code removeAll}、{@code retainAll} 和 {@code clear}
+     * 操作来移除映射中相应的映射关系。
      *
-     * <p>The view's iterators and spliterators are
-     * <a href="package-summary.html#Weakly"><i>weakly consistent</i></a>.
+     * <p>视图的迭代器和分割迭代器是
+     * <a href="package-summary.html#Weakly"><i>弱一致性的</i></a>。
      *
-     * <p>The view's {@code spliterator} reports {@link Spliterator#CONCURRENT},
-     * {@link Spliterator#DISTINCT}, and {@link Spliterator#NONNULL}.
+     * <p>视图的 {@code spliterator} 报告 {@link Spliterator#CONCURRENT}、{@link Spliterator#DISTINCT} 和 {@link Spliterator#NONNULL} 特性。
      *
-     * @return the set view
+     * @return 集合视图
      */
     public Set<Map.Entry<K,V>> entrySet() {
         EntrySetView<K,V> es;
@@ -1277,11 +1117,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the hash code value for this {@link Map}, i.e.,
-     * the sum of, for each key-value pair in the map,
-     * {@code key.hashCode() ^ value.hashCode()}.
+     * 返回此 {@link Map} 的哈希码值，即对于映射中的每个键值对，
+     * 计算{@code key.hashCode() ^ value.hashCode()} 的总和。
      *
-     * @return the hash code value for this map
+     * @return 此映射的哈希码值
      */
     public int hashCode() {
         int h = 0;
@@ -1295,15 +1134,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a string representation of this map.  The string
-     * representation consists of a list of key-value mappings (in no
-     * particular order) enclosed in braces ("{@code {}}").  Adjacent
-     * mappings are separated by the characters {@code ", "} (comma
-     * and space).  Each key-value mapping is rendered as the key
-     * followed by an equals sign ("{@code =}") followed by the
-     * associated value.
+     * 返回此映射的字符串表示形式。
+     * 该字符串表示形式由括号（"{@code {}}"）括起的键值映射列表（无特定顺序）组成。
+     * 相邻映射由字符 {@code ", "}（逗号和空格）分隔。
+     * 每个键值映射呈现为键后跟等号（"{@code =}"）再跟关联的值。
      *
-     * @return a string representation of this map
+     * @return 此映射的字符串表示形式
      */
     public String toString() {
         Node<K,V>[] t;
@@ -1328,14 +1164,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Compares the specified object with this map for equality.
-     * Returns {@code true} if the given object is a map with the same
-     * mappings as this map.  This operation may return misleading
-     * results if either map is concurrently modified during execution
-     * of this method.
+     * 将指定对象与此映射进行相等性比较。
+     * 如果给定对象是具有与此映射相同映射关系的映射，则返回 {@code true}。
+     * 如果在执行此方法期间任一映射被并发修改，此操作可能返回误导性结果。
      *
-     * @param o object to be compared for equality with this map
-     * @return {@code true} if the specified object is equal to this map
+     * @param o 要与此映射进行相等性比较的对象
+     * @return {@code true} 如果指定对象等于此映射
      */
     public boolean equals(Object o) {
         if (o != this) {
@@ -1364,8 +1198,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Stripped-down version of helper class used in previous version,
-     * declared for the sake of serialization compatibility
+     * 用于前一版本的帮助类的精简版本，为了保持序列化兼容性而声明
      */
     static class Segment<K,V> extends ReentrantLock implements Serializable {
         private static final long serialVersionUID = 2249069246763182397L;
@@ -1374,14 +1207,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Saves the state of the {@code ConcurrentHashMap} instance to a
-     * stream (i.e., serializes it).
-     * @param s the stream
-     * @throws java.io.IOException if an I/O error occurs
-     * @serialData
-     * the key (Object) and value (Object)
-     * for each key-value mapping, followed by a null pair.
-     * The key-value mappings are emitted in no particular order.
+     * 保存 {@code ConcurrentHashMap} 实例的状态到流中（即，序列化它）。
+     * @param s 流
+     * @throws java.io.IOException 如果发生 I/O 错误
+     * @serialData 每个键值映射的键 (Object) 和值 (Object)，后跟一个 null 对。键值映射的输出顺序不确定。
      */
     private void writeObject(java.io.ObjectOutputStream s)
         throws java.io.IOException {
@@ -1419,20 +1248,16 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Reconstitutes the instance from a stream (that is, deserializes it).
-     * @param s the stream
-     * @throws ClassNotFoundException if the class of a serialized object
-     *         could not be found
-     * @throws java.io.IOException if an I/O error occurs
+     * 从流中重构实例（即，反序列化它）。
+     * @param s 流
+     * @throws ClassNotFoundException 如果无法找到序列化对象的类
+     * @throws java.io.IOException 如果发生 I/O 错误
      */
     private void readObject(java.io.ObjectInputStream s)
         throws java.io.IOException, ClassNotFoundException {
-        /*
-         * To improve performance in typical cases, we create nodes
-         * while reading, then place in table once size is known.
-         * However, we must also validate uniqueness and deal with
-         * overpopulated bins while doing so, which requires
-         * specialized versions of putVal mechanics.
+        /**
+         * 为了提高典型情况下的性能，我们在读取时创建节点，然后一旦知道大小就将它们放入表中。
+         * 然而，在这样做的同时我们还必须验证唯一性并处理过度填充的桶，这需要使用专门版本的putVal机制。
          */
         sizeCtl = -1; // force exclusion for table construction
         s.defaultReadObject();
@@ -1527,9 +1352,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /**
      * {@inheritDoc}
      *
-     * @return the previous value associated with the specified key,
-     *         or {@code null} if there was no mapping for the key
-     * @throws NullPointerException if the specified key or value is null
+     * @return 与指定键关联的先前值，如果键没有映射关系，则返回 {@code null}
+     * @throws NullPointerException 如果指定的键或值为 null
      */
     public V putIfAbsent(K key, V value) {
         return putVal(key, value, true);
@@ -1538,7 +1362,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /**
      * {@inheritDoc}
      *
-     * @throws NullPointerException if the specified key is null
+     * @throws NullPointerException 如果指定的键为 null
      */
     public boolean remove(Object key, Object value) {
         if (key == null)
@@ -1549,7 +1373,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /**
      * {@inheritDoc}
      *
-     * @throws NullPointerException if any of the arguments are null
+     * @throws NullPointerException 如果任何参数为 null
      */
     public boolean replace(K key, V oldValue, V newValue) {
         if (key == null || oldValue == null || newValue == null)
@@ -1560,9 +1384,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /**
      * {@inheritDoc}
      *
-     * @return the previous value associated with the specified key,
-     *         or {@code null} if there was no mapping for the key
-     * @throws NullPointerException if the specified key or value is null
+     * @return 与指定键关联的先前值，如果键没有映射关系，则返回 {@code null}
+     * @throws NullPointerException 如果指定的键或值为 null
      */
     public V replace(K key, V value) {
         if (key == null || value == null)
@@ -1573,15 +1396,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     // Overrides of JDK8+ Map extension method defaults
 
     /**
-     * Returns the value to which the specified key is mapped, or the
-     * given default value if this map contains no mapping for the
-     * key.
+     * 返回指定键映射到的值，如果此映射不包含该键的映射关系，则返回给定的默认值。
      *
-     * @param key the key whose associated value is to be returned
-     * @param defaultValue the value to return if this map contains
-     * no mapping for the given key
-     * @return the mapping for the key, if present; else the default value
-     * @throws NullPointerException if the specified key is null
+     * @param key 要返回其关联值的键
+     * @param defaultValue 如果此映射不包含给定键的映射关系，则返回此值
+     * @return 键的映射，如果存在；否则返回默认值
+     * @throws NullPointerException 如果指定的键为 null
      */
     public V getOrDefault(Object key, V defaultValue) {
         V v;
@@ -1619,26 +1439,17 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * If the specified key is not already associated with a value,
-     * attempts to compute its value using the given mapping function
-     * and enters it into this map unless {@code null}.  The entire
-     * method invocation is performed atomically, so the function is
-     * applied at most once per key.  Some attempted update operations
-     * on this map by other threads may be blocked while computation
-     * is in progress, so the computation should be short and simple,
-     * and must not attempt to update any other mappings of this map.
+     * 如果指定的键尚未与值关联，则尝试使用给定的映射函数计算其值，并将其添加到此映射中，除非结果为 {@code null}。
+     * 整个方法调用是原子性执行的，因此该函数对每个键最多应用一次。
+     * 当计算正在进行时，其他线程对此映射的某些更新操作可能会被阻塞，
+     * 所以计算应该简短而简单，且不得尝试更新此映射的任何其他映射关系。
      *
-     * @param key key with which the specified value is to be associated
-     * @param mappingFunction the function to compute a value
-     * @return the current (existing or computed) value associated with
-     *         the specified key, or null if the computed value is null
-     * @throws NullPointerException if the specified key or mappingFunction
-     *         is null
-     * @throws IllegalStateException if the computation detectably
-     *         attempts a recursive update to this map that would
-     *         otherwise never complete
-     * @throws RuntimeException or Error if the mappingFunction does so,
-     *         in which case the mapping is left unestablished
+     * @param key 要与指定值相关联的键
+     * @param mappingFunction 用于计算值的函数
+     * @return 与指定键关联的当前值（现有的或计算的），如果计算的值为 null，则返回 null
+     * @throws NullPointerException 如果指定的键或映射函数为 null
+     * @throws IllegalStateException 如果计算被检测到尝试对此映射进行递归更新，这将导致永远无法完成
+     * @throws RuntimeException 或 Error 如果映射函数抛出异常，在这种情况下，映射关系不会被建立
      */
     public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
         if (key == null || mappingFunction == null)
@@ -1722,24 +1533,17 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * If the value for the specified key is present, attempts to
-     * compute a new mapping given the key and its current mapped
-     * value.  The entire method invocation is performed atomically.
-     * Some attempted update operations on this map by other threads
-     * may be blocked while computation is in progress, so the
-     * computation should be short and simple, and must not attempt to
-     * update any other mappings of this map.
+     * 如果指定键的值存在，则尝试使用给定的键及其当前映射的值计算新的映射。
+     * 整个方法调用是原子性执行的。
+     * 当计算正在进行时，其他线程对此映射的某些更新操作可能会被阻塞，
+     * 所以计算应该简短而简单，且不得尝试更新此映射的任何其他映射关系。
      *
-     * @param key key with which a value may be associated
-     * @param remappingFunction the function to compute a value
-     * @return the new value associated with the specified key, or null if none
-     * @throws NullPointerException if the specified key or remappingFunction
-     *         is null
-     * @throws IllegalStateException if the computation detectably
-     *         attempts a recursive update to this map that would
-     *         otherwise never complete
-     * @throws RuntimeException or Error if the remappingFunction does so,
-     *         in which case the mapping is unchanged
+     * @param key 可能与值关联的键
+     * @param remappingFunction 用于计算值的函数
+     * @return 与指定键关联的新值，如果没有则返回 null
+     * @throws NullPointerException 如果指定的键或重映射函数为 null
+     * @throws IllegalStateException 如果计算被检测到尝试对此映射进行递归更新，这将导致永远无法完成
+     * @throws RuntimeException 或 Error 如果重映射函数抛出异常，在这种情况下，映射关系不会被改变
      */
     public V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
         if (key == null || remappingFunction == null)
@@ -1812,24 +1616,17 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Attempts to compute a mapping for the specified key and its
-     * current mapped value (or {@code null} if there is no current
-     * mapping). The entire method invocation is performed atomically.
-     * Some attempted update operations on this map by other threads
-     * may be blocked while computation is in progress, so the
-     * computation should be short and simple, and must not attempt to
-     * update any other mappings of this Map.
+     * 尝试为指定键及其当前映射的值（如果没有当前映射则为 {@code null}）
+     * 计算新的映射关系。整个方法调用是原子性执行的。
+     * 当计算正在进行时，其他线程对此映射的某些更新操作可能会被阻塞，
+     * 所以计算应该简短而简单，且不得尝试更新此映射的任何其他映射关系。
      *
-     * @param key key with which the specified value is to be associated
-     * @param remappingFunction the function to compute a value
-     * @return the new value associated with the specified key, or null if none
-     * @throws NullPointerException if the specified key or remappingFunction
-     *         is null
-     * @throws IllegalStateException if the computation detectably
-     *         attempts a recursive update to this map that would
-     *         otherwise never complete
-     * @throws RuntimeException or Error if the remappingFunction does so,
-     *         in which case the mapping is unchanged
+     * @param key 要与指定值相关联的键
+     * @param remappingFunction 用于计算值的函数
+     * @return 与指定键关联的新值，如果没有则返回 null
+     * @throws NullPointerException 如果指定的键或重映射函数为 null
+     * @throws IllegalStateException 如果计算被检测到尝试对此映射进行递归更新，这将导致永远无法完成
+     * @throws RuntimeException 或 Error 如果重映射函数抛出异常，在这种情况下，映射关系不会被改变
      */
     public V compute(K key,
                      BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
@@ -1938,24 +1735,18 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * If the specified key is not already associated with a
-     * (non-null) value, associates it with the given value.
-     * Otherwise, replaces the value with the results of the given
-     * remapping function, or removes if {@code null}. The entire
-     * method invocation is performed atomically.  Some attempted
-     * update operations on this map by other threads may be blocked
-     * while computation is in progress, so the computation should be
-     * short and simple, and must not attempt to update any other
-     * mappings of this Map.
+     * 如果指定的键尚未与（非空）值关联，则将其与给定值关联。
+     * 否则，使用给定的重映射函数的结果替换该值，如果结果为 {@code null} 则移除。
+     * 整个方法调用是原子性执行的。
+     * 当计算正在进行时，其他线程对此映射的某些更新操作可能会被阻塞，
+     * 所以计算应该简短而简单，且不得尝试更新此映射的任何其他映射关系。
      *
-     * @param key key with which the specified value is to be associated
-     * @param value the value to use if absent
-     * @param remappingFunction the function to recompute a value if present
-     * @return the new value associated with the specified key, or null if none
-     * @throws NullPointerException if the specified key or the
-     *         remappingFunction is null
-     * @throws RuntimeException or Error if the remappingFunction does so,
-     *         in which case the mapping is unchanged
+     * @param key 要与指定值相关联的键
+     * @param value 在键不存在时使用的值
+     * @param remappingFunction 在键已存在时用于重新计算值的函数
+     * @return 与指定键关联的新值，如果没有则返回 null
+     * @throws NullPointerException 如果指定的键或重映射函数为 null
+     * @throws RuntimeException 或 Error 如果重映射函数抛出异常，在这种情况下，映射关系不会被改变
      */
     public V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
         if (key == null || value == null || remappingFunction == null)
@@ -2049,28 +1840,23 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     // Hashtable legacy methods
 
     /**
-     * Legacy method testing if some key maps into the specified value
-     * in this table.  This method is identical in functionality to
-     * {@link #containsValue(Object)}, and exists solely to ensure
-     * full compatibility with class {@link java.util.Hashtable},
-     * which supported this method prior to introduction of the
-     * Java Collections framework.
+     * 传统方法，测试在此表中是否有一些键映射到指定的值。
+     * 此方法在功能上与{@link #containsValue(Object)}完全相同，
+     * 其存在仅是为了确保与{@link java.util.Hashtable}类的完全兼容性，
+     * 该类在引入Java集合框架之前就支持此方法。
      *
-     * @param  value a value to search for
-     * @return {@code true} if and only if some key maps to the
-     *         {@code value} argument in this table as
-     *         determined by the {@code equals} method;
-     *         {@code false} otherwise
-     * @throws NullPointerException if the specified value is null
+     * @param  value 要搜索的值
+     * @return {@code true} 当且仅当此表中有某个键映射到{@code value}参数（由{@code equals}方法确定）时返回true；否则返回{@code false}
+     * @throws NullPointerException 如果指定的值为null
      */
     public boolean contains(Object value) {
         return containsValue(value);
     }
 
     /**
-     * Returns an enumeration of the keys in this table.
+     * 返回此表中键的枚举。
      *
-     * @return an enumeration of the keys in this table
+     * @return 此表中键的枚举
      * @see #keySet()
      */
     public Enumeration<K> keys() {
@@ -2080,9 +1866,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns an enumeration of the values in this table.
+     * 返回此表中值的枚举。
      *
-     * @return an enumeration of the values in this table
+     * @return 此表中值的枚举
      * @see #values()
      */
     public Enumeration<V> elements() {
@@ -2094,13 +1880,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     // ConcurrentHashMap-only methods
 
     /**
-     * Returns the number of mappings. This method should be used
-     * instead of {@link #size} because a ConcurrentHashMap may
-     * contain more mappings than can be represented as an int. The
-     * value returned is an estimate; the actual count may differ if
-     * there are concurrent insertions or removals.
+     * 返回映射关系的数量。
+     * 应使用此方法而不是 {@link #size}，因为 ConcurrentHashMap 可能包含的映射关系数量超过了 int 所能表示的范围。
+     * 返回的值是一个估计值；如果有并发的插入或删除操作，实际计数可能会有所不同。
      *
-     * @return the number of mappings
+     * @return 映射关系的数量
      * @since 1.8
      */
     public long mappingCount() {
@@ -2109,11 +1893,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Creates a new {@link Set} backed by a ConcurrentHashMap
-     * from the given type to {@code Boolean.TRUE}.
+     * 创建一个由ConcurrentHashMap支持的新{@link Set}，从给定类型到{@code Boolean.TRUE}的映射。
      *
-     * @param <K> the element type of the returned set
-     * @return the new set
+     * @param <K> 返回集合的元素类型
+     * @return 新集合
      * @since 1.8
      */
     public static <K> KeySetView<K,Boolean> newKeySet() {
@@ -2122,15 +1905,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Creates a new {@link Set} backed by a ConcurrentHashMap
-     * from the given type to {@code Boolean.TRUE}.
+     * 创建一个由ConcurrentHashMap支持的新{@link Set}，从给定类型到{@code Boolean.TRUE}的映射。
      *
-     * @param initialCapacity The implementation performs internal
-     * sizing to accommodate this many elements.
-     * @param <K> the element type of the returned set
-     * @return the new set
-     * @throws IllegalArgumentException if the initial capacity of
-     * elements is negative
+     * @param initialCapacity 实现会执行内部大小调整以容纳这么多元素。
+     * @param <K> 返回集合的元素类型
+     * @return 新集合
+     * @throws IllegalArgumentException 如果元素的初始容量为负数
      * @since 1.8
      */
     public static <K> KeySetView<K,Boolean> newKeySet(int initialCapacity) {
@@ -2139,15 +1919,14 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a {@link Set} view of the keys in this map, using the
-     * given common mapped value for any additions (i.e., {@link
-     * Collection#add} and {@link Collection#addAll(Collection)}).
-     * This is of course only appropriate if it is acceptable to use
-     * the same value for all additions from this view.
+     * 返回此映射中键的 {@link Set} 视图，对于任何添加操作
+     * （即 {@link Collection#add} 和 {@link Collection#addAll(Collection)}）
+     * 使用给定的通用映射值。
+     * 当然，这仅适用于可以接受对此视图的所有添加操作使用相同值的情况。
      *
-     * @param mappedValue the mapped value to use for any additions
-     * @return the set view
-     * @throws NullPointerException if the mappedValue is null
+     * @param mappedValue 用于任何添加操作的映射值
+     * @return 集合视图
+     * @throws NullPointerException 如果 mappedValue 为 null
      */
     public KeySetView<K,V> keySet(V mappedValue) {
         if (mappedValue == null)
@@ -2158,7 +1937,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Special Nodes -------------- */
 
     /**
-     * A node inserted at head of bins during transfer operations.
+     * 在转移操作期间插入到桶头的节点。
+     *
+     * TODO:一句话总结，扩容时如果某个bin迁移完毕，用ForwardingNode作为旧tablebin的头结点。
      */
     static final class ForwardingNode<K,V> extends Node<K,V> {
         final Node<K,V>[] nextTable;
@@ -2195,7 +1976,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * A place-holder node used in computeIfAbsent and compute
+     * 一个在computeIfAbsent和compute中使用的占位节点
+     *
+     * TODO:一句话总结，用在compute以及computeIfAbsent时，用来占位，计算完成后替换为普通Node
      */
     static final class ReservationNode<K,V> extends Node<K,V> {
         ReservationNode() {
@@ -2210,31 +1993,66 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Table Initialization and Resizing -------------- */
 
     /**
-     * Returns the stamp bits for resizing a table of size n.
-     * Must be negative when shifted left by RESIZE_STAMP_SHIFT.
+     * 返回用于调整大小为n的表的标记位。
+     * 当左移RESIZE_STAMP_SHIFT位时必须为负数。
+     *
+     * TODO:
+     *  该方法用来生成一个和扩容有关的扩容戳
      */
     static final int resizeStamp(int n) {
+        /**
+         * TODO:
+         *  1.Integer.numberOfLeadingZeros(n)方法是计算n对应二进制数的前导0的个数。
+         *  2.(1 << (RESIZE_STAMP_BITS - 1)在指定位设置一个标记位。
+         *    RESIZE_STAMP_BITS是一个常量，表示用于扩容戳的位数。
+         *    这个表达式会将二进制数的倒数第RESIZE_STAMP_BITS位设置为1。
+         *    计算结果对应的二进制数为1000 0000 0000 0000。
+         *  3.通过按位或操作，将前导0的个数和标记位结合起来，形成一个唯一的扩容戳。组合起来后，这个扩容戳有两部分信息：
+         *      3.1低位部分：记录表大小的特征（前导零数量）
+         *      3.2高位部分：包含标记位，表明这是扩容操作
+         *      3.3这个扩容戳在后续会被用于：
+         *          3.3.1标识特定大小表的扩容操作
+         *          3.3.2协调多线程并发扩容过程
+         *          3.3.3防止错误的线程参与到不匹配的扩容操作中
+         */
         return Integer.numberOfLeadingZeros(n) | (1 << (RESIZE_STAMP_BITS - 1));
     }
 
     /**
-     * Initializes table, using the size recorded in sizeCtl.
+     * 初始化表，使用记录在sizeCtl中的大小。
      */
     private final Node<K,V>[] initTable() {
+        /**
+         * TODO:
+         *  变量说明:
+         *      tab: 当前散列表的快照
+         *      sc: sizeCtl的快照
+         */
         Node<K,V>[] tab; int sc;
+        // TODO:自旋，不断对相关变量进行赋值操作，获取最新快照。在自旋中，不断判断散列表是否已经初始化。
         while ((tab = table) == null || tab.length == 0) {
+            // TODO:如果sizeCtl小于0，说明其他线程正在进行散列表的初始化操作，则当前线程让步。
             if ((sc = sizeCtl) < 0)
                 Thread.yield(); // lost initialization race; just spin
+            // TODO:执行到这里时，当前线程获取的sizeCtl快照不是-1，散列表没有初始化，则当前线程尝试使用CAS操作改变sizeCtl的值为-1，获取散列表的初始化权限。
             else if (U.compareAndSwapInt(this, SIZECTL, sc, -1)) {
                 try {
+                    // TODO:双重检查，如果其他线程在当前线程获取初始化权限前已经完成了散列表的初始化，则不再进行初始化操作。
                     if ((tab = table) == null || tab.length == 0) {
+                        // 获取数组初始化的长度，如果sc>0，以sc作为长度，如果sc为0，就默认16
                         int n = (sc > 0) ? sc : DEFAULT_CAPACITY;
                         @SuppressWarnings("unchecked")
                         Node<K,V>[] nt = (Node<K,V>[])new Node<?,?>[n];
                         table = tab = nt;
+                        // 计算下次扩容的阈值，赋值给sc
                         sc = n - (n >>> 2);
                     }
                 } finally {
+                    /**
+                     * TODO:
+                     *  1.如果当前线程成功初始化散列表，sc是散列表的下次扩容阈值，需要将sc赋值给sizeCtl。
+                     *  2.如果当前线程未成功初始化散列表，sc是其他线程正在进行的扩容操作的标记位，需要将sc赋值给sizeCtl，是一种回退操作。
+                     */
                     sizeCtl = sc;
                 }
                 break;
@@ -2244,45 +2062,142 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Adds to count, and if table is too small and not already
-     * resizing, initiates transfer. If already resizing, helps
-     * perform transfer if work is available.  Rechecks occupancy
-     * after a transfer to see if another resize is already needed
-     * because resizings are lagging additions.
+     * 增加计数，如果表太小且尚未调整大小，则启动转移。
+     * 如果已经在调整大小，则在有可用工作时帮助执行转移。
+     * 在转移后重新检查占用情况，看是否需要另一次调整大小，因为调整大小可能滞后于添加操作。
      *
-     * @param x the count to add
-     * @param check if <0, don't check resize, if <= 1 only check if uncontended
+     * @param x 要添加的计数
+     * @param check 如果 <0，不检查调整大小，如果 <= 1 只在无竞争时检查
      */
     private final void addCount(long x, int check) {
+        /**
+         * TODO:
+         *  该方法相关源码与LongAdder内容相似，主要是为了实现高并发下的计数器。
+         *  变量说明:
+         *      as: counterCells数组的快照，存储每个线程的计数器单元
+         *      b: baseCount字段的快照
+         *      s: baseCount + x的快照
+         */
         CounterCell[] as; long b, s;
+        /**
+         * TODO:
+         *  条件分析:
+         *      1.(as = counterCells) != null
+         *          1.1如果为true，说明counterCells数组已经被初始化，则if分支内部逻辑便是在counterCells数组中进行累加操作。
+         *          1.2如果为false，说明counterCells数组未被初始化，则需要判断条件2
+         *      2.!U.compareAndSwapLong(this, BASECOUNT, b = baseCount, s = b + x)
+         *          2.1该条件会执行CAS操作，尝试将baseCount的值加上x，并将结果赋值给s。
+         *          2.2如果为true，说明CAS操作失败，需要进入if分支内部逻辑进行处理。
+         *          2.3如果为false，说明CAS操作成功，则说明当前线程可以直接将baseCount的值加上x，不执行内部逻辑。
+         */
         if ((as = counterCells) != null ||
             !U.compareAndSwapLong(this, BASECOUNT, b = baseCount, s = b + x)) {
+            /**
+             * TODO:
+             *  变量说明:
+             *      a: 当前线程对应的CounterCell单元
+             *      v: 当前线程对应的CounterCell单元的值
+             *      m: counterCells数组的长度减1
+             *      uncontended: 表示线程间的累加操作没有发生竞争。
+             *                   默认为true，无竞争；false表示竞争激烈，多个线程hash到同一个Cell，可能要扩容。
+             *                   uncontended的含义是基于Cell单元格的，而不是基于base基础值的。
+             */
             CounterCell a; long v; int m;
             boolean uncontended = true;
+            /**
+             * TODO:
+             *  条件分析:
+             *      1.as == null || (m = as.length - 1) < 0
+             *          1.1如果为true，说明counterCells数组未被初始化，或者数组长度小于等于0。
+             *          1.2如果为false，说明counterCells数组已经被初始化，且长度大于0。需要继续判断条件2。
+             *      2.(a = as[ThreadLocalRandom.getProbe() & m]) == null
+             *          2.1首先通过ThreadLocalRandom.getProbe()获取当前线程的探测值，然后通过计算获取当前线程对应的CounterCell单元的索引位置。
+             *             再通过索引直接获取对应CounterCell单元对象，最后判断是否为null。
+             *          2.2如果为true，说明当前线程对应的CounterCell单元未被初始化。
+             *          2.3如果为false，说明当前线程对应的CounterCell单元已经被初始化。需要继续判断条件3。
+             *      3.!(uncontended = U.compareAndSwapLong(a, CELLVALUE, v = a.value, v + x))
+             *          3.1首先执行CAS操作，尝试将当前线程对应的CounterCell单元的值加上x，然后将CAS的返回值赋值给uncontended，再判断!uncontended的值。
+             *          3.2如果为true，说明uncontended为false，说明线程间的累加操作发生了竞争，需要进入if分支内部逻辑进行处理，调用fullAddCount方法。
+             *          3.3如果为false，说明uncontended为true，说明线程间的累加操作没有发生竞争，则无需处理。
+             */
             if (as == null || (m = as.length - 1) < 0 ||
                 (a = as[ThreadLocalRandom.getProbe() & m]) == null ||
                 !(uncontended =
                   U.compareAndSwapLong(a, CELLVALUE, v = a.value, v + x))) {
+                // TODO:该方法主要作用:创建或者扩容累加单元数组，为当前线程创建累加单元或寻找累加单元，在Base字段或累加单元上进行累加操作。
                 fullAddCount(x, uncontended);
                 return;
             }
             if (check <= 1)
                 return;
+            // TODO:获取计数器的总和，这也是获取当前散列表的元素个数的方式。
             s = sumCount();
         }
+        // TODO:check就是binCount，该值在putVal()里面一定是>=0的，所以这个条件一定会为true
         if (check >= 0) {
+            /**
+             * TODO:
+             *  变量说明:
+             *      s: 当前散列表的元素个数
+             *      tab: 当前散列表的快照
+             *      nt: 下一个散列表
+             *      n: 当前散列表的长度
+             *      sc: sizeCtl的快照
+             */
             Node<K,V>[] tab, nt; int n, sc;
+            /**
+             * TODO:
+             *  条件分析:
+             *      1.s >= (long)(sc = sizeCtl)，判断当前散列表的元素个数是否大于等于扩容阈值
+             *          1.1如果为true，说明当前散列表的元素个数大于等于扩容阈值，需要进一步判断条件2，最后在if分支内部逻辑进行扩容操作。
+             *          1.2如果为false，说明当前散列表的元素个数小于扩容阈值，则不进行扩容操作。
+             *      2.(tab = table) != null，判断当前散列表是否已经初始化。
+             *          2.1如果为true，说明当前散列表已经初始化，则继续判断条件3。
+             *          2.2如果为false，说明当前散列表未初始化，则不进行扩容操作。
+             *      3.(n = tab.length) < MAXIMUM_CAPACITY，判断当前散列表的长度是否小于最大容量。
+             *          3.1如果为true，说明当前散列表的长度小于最大容量，则可以进入if分支内部逻辑进行扩容操作。
+             *          3.2如果为false，说明当前散列表的长度已经达到最大容量，则不进行扩容操作。
+             */
             while (s >= (long)(sc = sizeCtl) && (tab = table) != null &&
                    (n = tab.length) < MAXIMUM_CAPACITY) {
+                // 获取扩容戳
                 int rs = resizeStamp(n);
+                /**
+                 * TODO:
+                 *  扩容协作机制详解如下:
+                 *  1.sizeCtl的负值编码：在扩容过程中，sizeCtl的负值含有两部分信息
+                 *      1.1高16位：存储扩容标识符rs，用于识别特定的扩容操作
+                 *      1.2低16位：存储参与扩容的线程数+2（初始值为rs左移16位+2）
+                 *  2.线程协调：
+                 *      2.1第一个触发扩容的线程会初始化nextTable并设置sizeCtl为(rs << RESIZE_STAMP_SHIFT) + 2
+                 *      2.2后续帮助扩容的线程会将sizeCtl值加1
+                 *      2.3每个线程完成扩容任务后会将sizeCtl值减1
+                 *      2.4当所有扩容任务完成后，最后一个线程会重置sizeCtl为正值
+                 */
+                // TODO:如果if条件为true，说明有其他线程正在进行扩容，则当前线程帮助扩容。
                 if (sc < 0) {
+                    /**
+                     * TODO:
+                     *  扩容兼容性检查：通过以下条件判断当前线程是否可以参与协助扩容
+                     *  1.(sc >>> RESIZE_STAMP_SHIFT) != rs：检查当前扩容的标识戳是否匹配，不匹配则不参与
+                     *  2.sc == rs + 1：表示扩容结束
+                     *  3.sc == rs + MAX_RESIZERS：表示已达到最大并发扩容线程数
+                     *  4.(nt = nextTable) == null：nextTable为空，尚未准备好新表
+                     *  5.transferIndex <= 0：没有剩余的转移任务
+                     */
                     if ((sc >>> RESIZE_STAMP_SHIFT) != rs || sc == rs + 1 ||
                         sc == rs + MAX_RESIZERS || (nt = nextTable) == null ||
                         transferIndex <= 0)
                         break;
+                    // TODO:如果以上条件都不满足，说明当前线程可以参与扩容，则尝试使用CAS操作将sizeCtl加1。
                     if (U.compareAndSwapInt(this, SIZECTL, sc, sc + 1))
                         transfer(tab, nt);
                 }
+                /**
+                 * TODO:
+                 *  执行到这里时，说明没有其他线程进行扩容，当前线程尝试使用CAS操作设置sizeCtl标记，获取扩容权限
+                 *  第一个触发扩容的线程会初始化nextTable并设置sizeCtl为(rs << RESIZE_STAMP_SHIFT) + 2
+                 */
                 else if (U.compareAndSwapInt(this, SIZECTL, sc,
                                              (rs << RESIZE_STAMP_SHIFT) + 2))
                     transfer(tab, null);
@@ -2292,7 +2207,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Helps transfer if a resize is in progress.
+     * 如果正在进行调整大小，则帮助转移节点。
      */
     final Node<K,V>[] helpTransfer(Node<K,V>[] tab, Node<K,V> f) {
         Node<K,V>[] nextTab; int sc;
@@ -2315,16 +2230,26 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Tries to presize table to accommodate the given number of elements.
+     * 尝试预先调整表的大小以容纳给定数量的元素。
      *
-     * @param size number of elements (doesn't need to be perfectly accurate)
+     * @param size 元素数量（不需要完全精确）
      */
     private final void tryPresize(int size) {
+        // 计算扩容后的新表大小，保证是2次幂
         int c = (size >= (MAXIMUM_CAPACITY >>> 1)) ? MAXIMUM_CAPACITY :
             tableSizeFor(size + (size >>> 1) + 1);
         int sc;
+        /**
+         * TODO:
+         *  自旋，不断判断sizeCtl>=0，如果为true，可能情况如下:
+         *      1.可能存在sizeCtl = 0，散列表未初始化的情况。
+         *      2.还可能存在sizeCtl > 0，散列表已经初始化的情况。
+         *  疑问:调用该方法时，为啥未出现没有初始化散列表的情况呢？
+         *  回答:当调用{@link #putAll}方法时，其内部就会首先执行tryPresize方法，初始化散列表。
+         */
         while ((sc = sizeCtl) >= 0) {
             Node<K,V>[] tab = table; int n;
+            // TODO:该if分支说初始化散列表的操作逻辑
             if (tab == null || (n = tab.length) == 0) {
                 n = (sc > c) ? sc : c;
                 if (U.compareAndSwapInt(this, SIZECTL, sc, -1)) {
@@ -2340,19 +2265,50 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                     }
                 }
             }
+            // TODO:如果c <= sc为true，说明新表大小 <= 扩容阈值，不进行扩容。如果n >= MAXIMUM_CAPACITY为true，说明已经达到最大容量，不进行扩容。
             else if (c <= sc || n >= MAXIMUM_CAPACITY)
                 break;
+            // TODO:双重检查散列表table是否被改变
             else if (tab == table) {
+                // 得到一个扩容戳（长度32位的数值，高16位做扩容标识，低16位做扩容线程数）
                 int rs = resizeStamp(n);
+                /**
+                 * TODO:
+                 *  扩容协作机制详解如下:
+                 *  1.sizeCtl的负值编码：在扩容过程中，sizeCtl的负值含有两部分信息
+                 *      1.1高16位：存储扩容标识符rs，用于识别特定的扩容操作
+                 *      1.2低16位：存储参与扩容的线程数+2（初始值为rs左移16位+2）
+                 *  2.线程协调：
+                 *      2.1第一个触发扩容的线程会初始化nextTable并设置sizeCtl为(rs << RESIZE_STAMP_SHIFT) + 2
+                 *      2.2后续帮助扩容的线程会将sizeCtl值加1
+                 *      2.3每个线程完成扩容任务后会将sizeCtl值减1
+                 *      2.4当所有扩容任务完成后，最后一个线程会重置sizeCtl为正值
+                 */
+                // TODO:如果if条件为true，说明sizeCtl<=-1，又因为进入该方法时sizeCtl>=0，所以说明sizeCtl被其他线程已经改变，说明其他线程正在进行扩容，则当前线程帮助扩容。
                 if (sc < 0) {
                     Node<K,V>[] nt;
+                    /**
+                     * TODO:
+                     *  扩容兼容性检查：通过以下条件判断当前线程是否可以参与协助扩容
+                     *  1.(sc >>> RESIZE_STAMP_SHIFT) != rs：检查当前扩容的标识戳是否匹配，不匹配则不参与
+                     *  2.sc == rs + 1：表示扩容结束
+                     *  3.sc == rs + MAX_RESIZERS：表示已达到最大并发扩容线程数
+                     *  4.(nt = nextTable) == null：nextTable为空，尚未准备好新表
+                     *  5.transferIndex <= 0：没有剩余的转移任务
+                     */
                     if ((sc >>> RESIZE_STAMP_SHIFT) != rs || sc == rs + 1 ||
                         sc == rs + MAX_RESIZERS || (nt = nextTable) == null ||
                         transferIndex <= 0)
                         break;
+                    // TODO:如果以上条件都不满足，说明当前线程可以参与扩容，则尝试使用CAS操作将sizeCtl加1。
                     if (U.compareAndSwapInt(this, SIZECTL, sc, sc + 1))
                         transfer(tab, nt);
                 }
+                /**
+                 * TODO:
+                 *  执行到这里时，说明没有其他线程进行扩容，当前线程尝试使用CAS操作设置sizeCtl标记，获取扩容权限
+                 *  第一个触发扩容的线程会初始化nextTable并设置sizeCtl为(rs << RESIZE_STAMP_SHIFT) + 2
+                 */
                 else if (U.compareAndSwapInt(this, SIZECTL, sc,
                                              (rs << RESIZE_STAMP_SHIFT) + 2))
                     transfer(tab, null);
@@ -2361,39 +2317,103 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Moves and/or copies the nodes in each bin to new table. See
-     * above for explanation.
+     * 将每个桶中的节点移动和/或复制到新表中。
+     * 参见上文解释。
      */
     private final void transfer(Node<K,V>[] tab, Node<K,V>[] nextTab) {
+        /**
+         * TODO:
+         *  变量说明:
+         *      n: 当前散列表的长度
+         *      stride: 每个线程处理的桶数量。
+         *      tab: 当前散列表的快照
+         *      nextTab: 下一个散列表
+         */
         int n = tab.length, stride;
+        /**
+         * TODO:
+         *  通过计算 CPU 核心数和 Map 数组的长度得到每个线程（CPU）要帮助处理多少个桶，并且这里每个线程处理都是平均的。
+         *  默认每个线程处理 16 个桶。因此，如果长度是 16 的时候，扩容的时候只会有一个线程扩容。
+         */
         if ((stride = (NCPU > 1) ? (n >>> 3) / NCPU : n) < MIN_TRANSFER_STRIDE)
             stride = MIN_TRANSFER_STRIDE; // subdivide range
+        // TODO:如果nextTab为null，说明当前线程是第一个进行扩容的线程，则初始化nextTab。
         if (nextTab == null) {            // initiating
             try {
+                // TODO:初始化下一个散列表的长度为当前散列表的两倍
                 @SuppressWarnings("unchecked")
                 Node<K,V>[] nt = (Node<K,V>[])new Node<?,?>[n << 1];
                 nextTab = nt;
             } catch (Throwable ex) {      // try to cope with OOME
+                // TODO:数组扩容的时候有可能出现OOM异常，这时需要将sizeCtl设置为Integer.MAX_VALUE，以表示异常
                 sizeCtl = Integer.MAX_VALUE;
                 return;
             }
+            // 扩容完成后，设置nextTable为nextTab
             nextTable = nextTab;
+            /**
+             * TODO:
+             *  transferIndex用以标识扩容总的进度，默认设置为原数组长度。
+             *  因为扩容时候的元素迁移是从最末的元素开始的，所以迁移的时候下标是递减的，从下面的--i操作就能看出来
+             */
             transferIndex = n;
         }
+        /**
+         * TODO:
+         *  变量说明:
+         *      nextn: 下一个散列表的长度
+         *      fwd: 扩容时准备的特殊节点，ForwardingNode类型，在转移旧表桶时会将其作为旧表桶的头结点，用于标识该桶已经被转移到新表中，方便其他线程的相关操作。
+         *      advance: 该参数指的是是否继续递减转移下一个桶，如果为 true，表示可以继续向后推进，反之，说明还没有处理好当前桶，不能推进。
+         *      finishing: 用于表示table里面的所有元素是否迁移完毕。
+         */
         int nextn = nextTab.length;
         ForwardingNode<K,V> fwd = new ForwardingNode<K,V>(nextTab);
         boolean advance = true;
         boolean finishing = false; // to ensure sweep before committing nextTab
+        // TODO:死循环开始转移。多线程并发转移就是在这个死循环中，根据一个 finishing 变量来判断，该变量为 true 表示扩容结束，否则继续扩容。
         for (int i = 0, bound = 0;;) {
             Node<K,V> f; int fh;
+            // TODO:如果当前线程可以向后推进；这个循环就是控制 i 递减。同时，每个线程都会进入这里取得自己需要转移的桶的区间
             while (advance) {
+                /**
+                 * TODO:
+                 *  变量说明:
+                 *      i: 当前线程处理的桶(bucket)的索引。扩容过程中，线程从高位桶向低位桶迁移(从数组尾部向头部方向)
+                 *      bound: 这个参数指的是当前线程此次可以处理的区间的最小下标，超过这个下标，就需要重新领取区间或者结束扩容
+                 *      nextIndex: 下一批任务的起始索引
+                 *      nextBound: 下一批任务的下界，表示下一轮任务的结束索引
+                 */
                 int nextIndex, nextBound;
+                /**
+                 * TODO:
+                 *  条件分析:
+                 *      1.(--i >= bound)，判断当前线程负责的桶转移任务是否全部完成，根据i和bound的关系来判断，然后决定是否可以向下推进。
+                 *          1.1如果为true，说明当前线程的桶转移任务还没有完成，需要继续处理当前桶，不能向下推进。
+                 *          1.2如果为false，说明当前线程的桶转移任务已经完成，需要判断条件2决定是否可以向下推进。
+                 *      2.finishing，判断整个散列表的转移是否已经完成。
+                 *          2.1如果为true，说明整个散列表的转移已经完成，则不能向下推进。
+                 *          2.2如果为false，说明整个散列表的转移还没有完成，则当前线程可以向下推进，领取下一批任务。
+                 *      3.当前线程第一次进入该while循环时，该if分支不会执行，而是会进入最后一个else if分支初始化相关变量。
+                 */
                 if (--i >= bound || finishing)
                     advance = false;
+                /**
+                 * TODO:
+                 *  条件分析:
+                 *      (nextIndex = transferIndex) <= 0，首先将transferIndex赋值给nextIndex，然后判断整个散列表的转移任务是否已经完成。
+                 *      1.如果为true，说明整个散列表的转移任务已经完成，则不能向下推进。
+                 *      2.如果为false，说明整个散列表的转移任务还没有完成，则当前线程可以向下推进，领取下一批任务。
+                 */
                 else if ((nextIndex = transferIndex) <= 0) {
                     i = -1;
                     advance = false;
                 }
+                /**
+                 * TODO:
+                 *  当前线程使用CAS操作尝试修改 transferIndex，剩余的区间值供后面的线程使用。
+                 *  如果CAS成功，说明当前线程已经成功领取了一批任务，更新 bound 和 i 的值。
+                 *  如果CAS失败，说明其他线程已经领取了这批任务，则当前线程需要重新领取任务。
+                 */
                 else if (U.compareAndSwapInt
                          (this, TRANSFERINDEX, nextIndex,
                           nextBound = (nextIndex > stride ?
@@ -2403,14 +2423,24 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                     advance = false;
                 }
             }
+            /**
+             * TODO:
+             *  条件分析:
+             *      1.i < 0，如果为true，说明当前线程是处理最后一段连续区域桶的线程，说明扩容已经结束。
+             *      2.i >= n，目前不知道为什么会出现这种情况，可能是处理异常情况。
+             *      3.i + n >= nextn，目前不知道为什么会出现这种情况，可能是处理异常情况。
+             */
             if (i < 0 || i >= n || i + n >= nextn) {
+                // TODO:一般来说，执行到这里时，说明当前线程是处理最后一段连续区域桶的线程。
                 int sc;
+                // TODO:如果finishing为true，说明整个散列表的转移已经完成，更新相关变量，直接返回。
                 if (finishing) {
                     nextTable = null;
                     table = nextTab;
                     sizeCtl = (n << 1) - (n >>> 1);
                     return;
                 }
+                // TODO:如果finishing为false，说明整个散列表的转移还没有完成，其他线程还在继续转移，当前线程需要更新相关变量，决定是否直接退出，或再次回退i变量继续帮助转移。
                 if (U.compareAndSwapInt(this, SIZECTL, sc = sizeCtl, sc - 1)) {
                     if ((sc - 2) != resizeStamp(n) << RESIZE_STAMP_SHIFT)
                         return;
@@ -2418,11 +2448,20 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
                     i = n; // recheck before commit
                 }
             }
+            /**
+             * TODO:
+             *  处理当前桶为空的情况，尝试使用CAS操作在该索引设置ForwardingNode节点。
+             *  CAS操作的返回值赋值给advance变量，表示是否可以继续向下推进。
+             *  如果CAS操作成功，说明当前桶已经被转移到新表中，可以继续向下推进。
+             *  如果CAS操作失败，说明存在其他线程改变了该桶，不能继续向下推进，当前线程需要重新处理该桶。
+             */
             else if ((f = tabAt(tab, i)) == null)
                 advance = casTabAt(tab, i, null, fwd);
+            // TODO:处理当前桶为ForwardingNode类型的情况，说明该桶已经被转移到新表中。
             else if ((fh = f.hash) == MOVED)
                 advance = true; // already processed
             else {
+                // TODO:锁住该桶进行实际转移操作
                 synchronized (f) {
                     if (tabAt(tab, i) == f) {
                         Node<K,V> ln, hn;
@@ -2500,8 +2539,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Counter support -------------- */
 
     /**
-     * A padded cell for distributing counts.  Adapted from LongAdder
-     * and Striped64.  See their internal docs for explanation.
+     * 用于分布式计数的填充单元。
+     * 改编自LongAdder和Striped64。
+     * 有关解释，请参见它们的内部文档。
      */
     @sun.misc.Contended static final class CounterCell {
         volatile long value;
@@ -2520,7 +2560,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         return sum;
     }
 
-    // See LongAdder version for explanation
+    /**
+     * TODO:
+     *  该方法与{@link java.util.concurrent.atomic.LongAdder#longAccumulate}方法非常类似。
+     *  相关说明请参见{@link java.util.concurrent.atomic.LongAdder}的内部文档。
+     *  该方法主要作用:创建或者扩容累加单元数组，为当前线程创建累加单元或寻找累加单元，在Base字段或累加单元上进行累加操作。
+     */
     private final void fullAddCount(long x, boolean wasUncontended) {
         int h;
         if ((h = ThreadLocalRandom.getProbe()) == 0) {
@@ -2605,16 +2650,19 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- Conversion from/to TreeBins -------------- */
 
     /**
-     * Replaces all linked nodes in bin at given index unless table is
-     * too small, in which case resizes instead.
+     * 替换给定索引处桶中的所有链接节点，除非表太小，在这种情况下，会调整表的大小。
      */
     private final void treeifyBin(Node<K,V>[] tab, int index) {
         Node<K,V> b; int n, sc;
         if (tab != null) {
+            // TODO:如果if条件为ture，说明当前散列表长度太小，需要进行扩容操作。
             if ((n = tab.length) < MIN_TREEIFY_CAPACITY)
                 tryPresize(n << 1);
+            // TODO:如果else if条件为true，说明当前桶仍是正常链表，需要将该桶进行树化。
             else if ((b = tabAt(tab, index)) != null && b.hash >= 0) {
+                // 锁住当前桶
                 synchronized (b) {
+                    // TODO:双重检查，可能存在其他线程改变了当前桶的第一个节点。
                     if (tabAt(tab, index) == b) {
                         TreeNode<K,V> hd = null, tl = null;
                         for (Node<K,V> e = b; e != null; e = e.next) {
@@ -2635,7 +2683,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a list on non-TreeNodes replacing those in given list.
+     * 返回一个非TreeNode节点的列表，替换给定列表中的节点。
      */
     static <K,V> Node<K,V> untreeify(Node<K,V> b) {
         Node<K,V> hd = null, tl = null;
@@ -2653,7 +2701,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- TreeNodes -------------- */
 
     /**
-     * Nodes for use in TreeBins
+     * 用于TreeBins的节点
+     *
+     * TODO:一句话总结，作为 treebin 的节点，存储 parent，left,right
      */
     static final class TreeNode<K,V> extends Node<K,V> {
         TreeNode<K,V> parent;  // red-black tree links
@@ -2673,8 +2723,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Returns the TreeNode (or null if not found) for the given key
-         * starting at given root.
+         * 返回从给定根节点开始查找给定键对应的TreeNode（如果未找到则返回null）。
          */
         final TreeNode<K,V> findTreeNode(int h, Object k, Class<?> kc) {
             if (k != null) {
@@ -2709,11 +2758,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ---------------- TreeBins -------------- */
 
     /**
-     * TreeNodes used at the heads of bins. TreeBins do not hold user
-     * keys or values, but instead point to list of TreeNodes and
-     * their root. They also maintain a parasitic read-write lock
-     * forcing writers (who hold bin lock) to wait for readers (who do
-     * not) to complete before tree restructuring operations.
+     * 用于桶头的TreeNodes。TreeBins不存储用户键或值，而是指向TreeNodes列表及其根节点。
+     * 它们还维护一个寄生式读写锁，迫使写入者（持有桶锁）等待读取者（不持有锁）在进行树重构操作之前完成操作。
+     *
+     * TODO:一句话总结，作为树桶的头节点，存储root和first
      */
     static final class TreeBin<K,V> extends Node<K,V> {
         TreeNode<K,V> root;
@@ -2726,11 +2774,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         static final int READER = 4; // increment value for setting read lock
 
         /**
-         * Tie-breaking utility for ordering insertions when equal
-         * hashCodes and non-comparable. We don't require a total
-         * order, just a consistent insertion rule to maintain
-         * equivalence across rebalancings. Tie-breaking further than
-         * necessary simplifies testing a bit.
+         * 用于在哈希码相等且不可比较时对插入进行排序的决胜工具。
+         * 我们不需要完全排序，只需要一个一致的插入规则来维护重新平衡时的等价性。
+         * 进行超出必要程度的决胜可以简化一些测试工作。
          */
         static int tieBreakOrder(Object a, Object b) {
             int d;
@@ -2743,7 +2789,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Creates bin with initial set of nodes headed by b.
+         * 创建以 b 为头的初始节点集的桶。
          */
         TreeBin(TreeNode<K,V> b) {
             super(TREEBIN, null, null, null);
@@ -2790,7 +2836,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Acquires write lock for tree restructuring.
+         * 获取用于树重构的写锁。
          */
         private final void lockRoot() {
             if (!U.compareAndSwapInt(this, LOCKSTATE, 0, WRITER))
@@ -2798,14 +2844,14 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Releases write lock for tree restructuring.
+         * 释放用于树重构的写锁。
          */
         private final void unlockRoot() {
             lockState = 0;
         }
 
         /**
-         * Possibly blocks awaiting root lock.
+         * 可能会阻塞等待根锁。
          */
         private final void contendedLock() {
             boolean waiting = false;
@@ -2829,9 +2875,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Returns matching node or null if none. Tries to search
-         * using tree comparisons from root, but continues linear
-         * search when lock not available.
+         * 返回匹配的节点，如果没有则返回null。
+         * 尝试使用从根开始的树比较进行搜索，但当锁不可用时继续进行线性搜索。
          */
         final Node<K,V> find(int h, Object k) {
             if (k != null) {
@@ -2863,8 +2908,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Finds or adds a node.
-         * @return null if added
+         * 查找或添加节点。
+         * @return 如果添加了节点则返回null
          */
         final TreeNode<K,V> putTreeVal(int h, K k, V v) {
             Class<?> kc = null;
@@ -2924,14 +2969,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Removes the given node, that must be present before this
-         * call.  This is messier than typical red-black deletion code
-         * because we cannot swap the contents of an interior node
-         * with a leaf successor that is pinned by "next" pointers
-         * that are accessible independently of lock. So instead we
-         * swap the tree linkages.
+         * 移除给定的节点，该节点在调用前必须存在。
+         * 这比典型的红黑树删除代码更加复杂，因为我们不能交换内部节点的内容和一个被"next"指针固定的叶子继承者，这些指针可以独立于锁进行访问。
+         * 所以我们转而交换树的链接关系。
          *
-         * @return true if now too small, so should be untreeified
+         * @return 如果现在太小，则返回true，应该取消树化
          */
         final boolean removeTreeNode(TreeNode<K,V> p) {
             TreeNode<K,V> next = (TreeNode<K,V>)p.next;
@@ -3216,7 +3258,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Recursive invariant check
+         * 递归不变性检查
          */
         static <K,V> boolean checkInvariants(TreeNode<K,V> t) {
             TreeNode<K,V> tp = t.parent, tl = t.left, tr = t.right,
@@ -3257,9 +3299,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ----------------Table Traversal -------------- */
 
     /**
-     * Records the table, its length, and current traversal index for a
-     * traverser that must process a region of a forwarded table before
-     * proceeding with current table.
+     * 记录表格、其长度和当前遍历索引，用于那些在处理当前表格之前必须先处理转发表格区域的遍历器。
      */
     static final class TableStack<K,V> {
         int length;
@@ -3269,25 +3309,18 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Encapsulates traversal for methods such as containsValue; also
-     * serves as a base class for other iterators and spliterators.
+     * 封装了用于诸如containsValue之类方法的遍历逻辑；
+     * 同时也作为其他迭代器和分割迭代器的基类。
      *
-     * Method advance visits once each still-valid node that was
-     * reachable upon iterator construction. It might miss some that
-     * were added to a bin after the bin was visited, which is OK wrt
-     * consistency guarantees. Maintaining this property in the face
-     * of possible ongoing resizes requires a fair amount of
-     * bookkeeping state that is difficult to optimize away amidst
-     * volatile accesses.  Even so, traversal maintains reasonable
-     * throughput.
+     * advance方法访问在迭代器构造时可达的每个仍然有效的节点，每个节点只访问一次。
+     * 它可能会遗漏一些在访问该桶之后添加到桶中的节点，这对于一致性保证来说是可以接受的。
+     * 在可能持续调整大小的情况下维护这一特性需要相当多的状态记录，这些状态记录在频繁的volatile访问中难以优化掉。
+     * 即便如此，遍历仍保持合理的吞吐量。
      *
-     * Normally, iteration proceeds bin-by-bin traversing lists.
-     * However, if the table has been resized, then all future steps
-     * must traverse both the bin at the current index as well as at
-     * (index + baseSize); and so on for further resizings. To
-     * paranoically cope with potential sharing by users of iterators
-     * across threads, iteration terminates if a bounds checks fails
-     * for a table read.
+     * 通常，迭代过程是逐桶进行的，遍历链表。
+     * 然而，如果表格已经调整了大小，那么所有未来的步骤必须同时遍历当前索引的桶以及(索引 + 基本大小)处的桶；
+     * 对于进一步的大小调整也是如此。
+     * 为了谨慎地处理多线程中用户共享迭代器的潜在情况，当表格读取的边界检查失败时，迭代会终止。
      */
     static class Traverser<K,V> {
         Node<K,V>[] tab;        // current table; updated if resized
@@ -3307,7 +3340,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Advances if possible, returning next valid node, or null if none.
+         * 如果可能则前进，返回下一个有效节点，如果没有则返回null。
          */
         final Node<K,V> advance() {
             Node<K,V> e;
@@ -3340,7 +3373,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Saves traversal state upon encountering a forwarding node.
+         * 在遇到转发节点时保存遍历状态。
          */
         private void pushState(Node<K,V>[] t, int i, int n) {
             TableStack<K,V> s = spare;  // reuse if possible
@@ -3356,9 +3389,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Possibly pops traversal state.
+         * 可能弹出遍历状态。
          *
-         * @param n length of current table
+         * @param n 当前表的长度
          */
         private void recoverState(int n) {
             TableStack<K,V> s; int len;
@@ -3378,8 +3411,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Base of key, value, and entry Iterators. Adds fields to
-     * Traverser to support iterator.remove.
+     * 键、值和条目迭代器的基类。
+     * 向Traverser添加字段以支持iterator.remove操作。
      */
     static class BaseIterator<K,V> extends Traverser<K,V> {
         final ConcurrentHashMap<K,V> map;
@@ -3463,7 +3496,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Exported Entry for EntryIterator
+     * EntryIterator的导出Entry
      */
     static final class MapEntry<K,V> implements Map.Entry<K,V> {
         final K key; // non-null
@@ -3489,12 +3522,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Sets our entry's value and writes through to the map. The
-         * value to return is somewhat arbitrary here. Since we do not
-         * necessarily track asynchronous changes, the most recent
-         * "previous" value could be different from what we return (or
-         * could even have been removed, in which case the put will
-         * re-establish). We do not and cannot guarantee more.
+         * 设置我们条目的值并写入到映射中。这里要返回的值有些随意。
+         * 由于我们不必跟踪异步更改，最近的"之前的"值可能与我们返回的不同（或者可能已被移除，在这种情况下put将重新建立）。
+         * 我们不能并且无法保证更多。
          */
         public V setValue(V value) {
             if (value == null) throw new NullPointerException();
@@ -3626,12 +3656,9 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     // Parallel bulk operations
 
     /**
-     * Computes initial batch value for bulk tasks. The returned value
-     * is approximately exp2 of the number of times (minus one) to
-     * split task by two before executing leaf action. This value is
-     * faster to compute and more convenient to use as a guide to
-     * splitting than is the depth, since it is used while dividing by
-     * two anyway.
+     * 计算批量任务的初始批次值。
+     * 返回的值大约是在执行叶子操作之前通过二分法拆分任务的次数（减一）的2的幂。
+     * 这个值计算起来更快，作为拆分指南比深度更方便使用，因为无论如何它在除以二的过程中会被使用。
      */
     final int batchFor(long b) {
         long n;
@@ -3642,11 +3669,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each (key, value).
+     * 对每个（键，值）执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param action the action
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param action 要执行的操作
      * @since 1.8
      */
     public void forEach(long parallelismThreshold,
@@ -3658,16 +3684,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each non-null transformation
-     * of each (key, value).
+     * 对每个（键，值）的非空转换执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case the action is not applied)
-     * @param action the action
-     * @param <U> the return type of the transformer
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不应用该操作）
+     * @param action 要执行的操作
+     * @param <U> 转换器的返回类型
      * @since 1.8
      */
     public <U> void forEach(long parallelismThreshold,
@@ -3681,19 +3703,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a non-null result from applying the given search
-     * function on each (key, value), or null if none.  Upon
-     * success, further element processing is suppressed and the
-     * results of any other parallel invocations of the search
-     * function are ignored.
+     * 返回对每个（键，值）应用给定搜索函数得到的非空结果，如果没有则返回null。
+     * 一旦成功，将抑制进一步的元素处理，并且忽略搜索函数的任何其他并行调用的结果。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param searchFunction a function returning a non-null
-     * result on success, else null
-     * @param <U> the return type of the search function
-     * @return a non-null result from applying the given search
-     * function on each (key, value), or null if none
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param searchFunction 成功时返回非空结果的函数，否则返回null
+     * @param <U> 搜索函数的返回类型
+     * @return 对每个（键，值）应用给定搜索函数得到的非空结果，如果没有则返回null
      * @since 1.8
      */
     public <U> U search(long parallelismThreshold,
@@ -3705,19 +3721,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all (key, value) pairs using the given reducer to
-     * combine values, or null if none.
+     * 返回使用给定的reducer组合所有(key, value)对的给定转换的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case it is not combined)
-     * @param reducer a commutative associative combining function
-     * @param <U> the return type of the transformer
-     * @return the result of accumulating the given transformation
-     * of all (key, value) pairs
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不会被组合）
+     * @param reducer 一个可交换的关联组合函数
+     * @param <U> 转换器的返回类型
+     * @return 所有(key, value)对的给定转换的累积结果
      * @since 1.8
      */
     public <U> U reduce(long parallelismThreshold,
@@ -3731,18 +3741,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all (key, value) pairs using the given reducer to
-     * combine values, and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有(key, value)对的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all (key, value) pairs
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有(key, value)对的给定转换的累积结果
      * @since 1.8
      */
     public double reduceToDouble(long parallelismThreshold,
@@ -3757,18 +3762,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all (key, value) pairs using the given reducer to
-     * combine values, and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有(key, value)对的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all (key, value) pairs
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有(key, value)对的给定转换的累积结果
      * @since 1.8
      */
     public long reduceToLong(long parallelismThreshold,
@@ -3783,18 +3783,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all (key, value) pairs using the given reducer to
-     * combine values, and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有(key, value)对的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all (key, value) pairs
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有(key, value)对的给定转换的累积结果
      * @since 1.8
      */
     public int reduceToInt(long parallelismThreshold,
@@ -3809,11 +3804,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each key.
+     * 对每个键执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param action the action
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param action 要执行的操作
      * @since 1.8
      */
     public void forEachKey(long parallelismThreshold,
@@ -3825,16 +3819,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each non-null transformation
-     * of each key.
+     * 对每个键的非空转换执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case the action is not applied)
-     * @param action the action
-     * @param <U> the return type of the transformer
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不应用该操作）
+     * @param action 要执行的操作
+     * @param <U> 转换器的返回类型
      * @since 1.8
      */
     public <U> void forEachKey(long parallelismThreshold,
@@ -3848,19 +3838,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a non-null result from applying the given search
-     * function on each key, or null if none. Upon success,
-     * further element processing is suppressed and the results of
-     * any other parallel invocations of the search function are
-     * ignored.
+     * 返回对每个键应用给定搜索函数得到的非空结果，如果没有则返回null。
+     * 一旦成功，将抑制进一步的元素处理，并且忽略搜索函数的任何其他并行调用的结果。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param searchFunction a function returning a non-null
-     * result on success, else null
-     * @param <U> the return type of the search function
-     * @return a non-null result from applying the given search
-     * function on each key, or null if none
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param searchFunction 成功时返回非空结果的函数，否则返回null
+     * @param <U> 搜索函数的返回类型
+     * @return 对每个键应用给定搜索函数得到的非空结果，如果没有则返回null
      * @since 1.8
      */
     public <U> U searchKeys(long parallelismThreshold,
@@ -3872,14 +3856,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating all keys using the given
-     * reducer to combine values, or null if none.
+     * 返回使用给定的reducer组合所有键的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating all keys using the given
-     * reducer to combine values, or null if none
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param reducer 一个可交换的关联组合函数
+     * @return 使用给定的reducer组合所有键的累积结果，如果没有则返回null
      * @since 1.8
      */
     public K reduceKeys(long parallelismThreshold,
@@ -3891,19 +3872,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all keys using the given reducer to combine values, or
-     * null if none.
+     * 返回使用给定的reducer组合所有键的给定转换的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case it is not combined)
-     * @param reducer a commutative associative combining function
-     * @param <U> the return type of the transformer
-     * @return the result of accumulating the given transformation
-     * of all keys
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不会被组合）
+     * @param reducer 一个可交换的关联组合函数
+     * @param <U> 转换器的返回类型
+     * @return 所有键的给定转换的累积结果
      * @since 1.8
      */
     public <U> U reduceKeys(long parallelismThreshold,
@@ -3917,18 +3892,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all keys using the given reducer to combine values, and
-     * the given basis as an identity value.
+     * 返回使用给定的reducer组合所有键的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all keys
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有键的给定转换的累积结果
      * @since 1.8
      */
     public double reduceKeysToDouble(long parallelismThreshold,
@@ -3943,18 +3913,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all keys using the given reducer to combine values, and
-     * the given basis as an identity value.
+     * 返回使用给定的reducer组合所有键的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all keys
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有键的给定转换的累积结果
      * @since 1.8
      */
     public long reduceKeysToLong(long parallelismThreshold,
@@ -3969,18 +3934,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all keys using the given reducer to combine values, and
-     * the given basis as an identity value.
+     * 返回使用给定的reducer组合所有键的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all keys
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有键的给定转换的累积结果
      * @since 1.8
      */
     public int reduceKeysToInt(long parallelismThreshold,
@@ -3995,11 +3955,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each value.
+     * 对每个值执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param action the action
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param action 要执行的操作
      * @since 1.8
      */
     public void forEachValue(long parallelismThreshold,
@@ -4012,16 +3971,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each non-null transformation
-     * of each value.
+     * 对每个值的非空转换执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case the action is not applied)
-     * @param action the action
-     * @param <U> the return type of the transformer
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不应用该操作）
+     * @param action 要执行的操作
+     * @param <U> 转换器的返回类型
      * @since 1.8
      */
     public <U> void forEachValue(long parallelismThreshold,
@@ -4035,19 +3990,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a non-null result from applying the given search
-     * function on each value, or null if none.  Upon success,
-     * further element processing is suppressed and the results of
-     * any other parallel invocations of the search function are
-     * ignored.
+     * 返回对每个值应用给定搜索函数得到的非空结果，如果没有则返回null。
+     * 一旦成功，将抑制进一步的元素处理，并且忽略搜索函数的任何其他并行调用的结果。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param searchFunction a function returning a non-null
-     * result on success, else null
-     * @param <U> the return type of the search function
-     * @return a non-null result from applying the given search
-     * function on each value, or null if none
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param searchFunction 成功时返回非空结果的函数，否则返回null
+     * @param <U> 搜索函数的返回类型
+     * @return 对每个值应用给定搜索函数得到的非空结果，如果没有则返回null
      * @since 1.8
      */
     public <U> U searchValues(long parallelismThreshold,
@@ -4059,13 +4008,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating all values using the
-     * given reducer to combine values, or null if none.
+     * 返回使用给定的reducer组合所有值的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating all values
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param reducer 一个可交换的关联组合函数
+     * @return 使用给定的reducer组合所有值的累积结果
      * @since 1.8
      */
     public V reduceValues(long parallelismThreshold,
@@ -4077,19 +4024,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all values using the given reducer to combine values, or
-     * null if none.
+     * 返回使用给定的reducer组合所有值的给定转换的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case it is not combined)
-     * @param reducer a commutative associative combining function
-     * @param <U> the return type of the transformer
-     * @return the result of accumulating the given transformation
-     * of all values
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不会被组合）
+     * @param reducer 一个可交换的关联组合函数
+     * @param <U> 转换器的返回类型
+     * @return 所有值的给定转换的累积结果
      * @since 1.8
      */
     public <U> U reduceValues(long parallelismThreshold,
@@ -4103,18 +4044,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all values using the given reducer to combine values,
-     * and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有值的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all values
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有值的给定转换的累积结果
      * @since 1.8
      */
     public double reduceValuesToDouble(long parallelismThreshold,
@@ -4129,18 +4065,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all values using the given reducer to combine values,
-     * and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有值的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all values
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有值的给定转换的累积结果
      * @since 1.8
      */
     public long reduceValuesToLong(long parallelismThreshold,
@@ -4155,18 +4086,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all values using the given reducer to combine values,
-     * and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有值的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all values
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有值的给定转换的累积结果
      * @since 1.8
      */
     public int reduceValuesToInt(long parallelismThreshold,
@@ -4181,11 +4107,10 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each entry.
+     * 对每个条目执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param action the action
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param action 要执行的操作
      * @since 1.8
      */
     public void forEachEntry(long parallelismThreshold,
@@ -4196,16 +4121,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Performs the given action for each non-null transformation
-     * of each entry.
+     * 对每个条目的非空转换执行给定的操作。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case the action is not applied)
-     * @param action the action
-     * @param <U> the return type of the transformer
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不应用该操作）
+     * @param action 要执行的操作
+     * @param <U> 转换器的返回类型
      * @since 1.8
      */
     public <U> void forEachEntry(long parallelismThreshold,
@@ -4219,19 +4140,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns a non-null result from applying the given search
-     * function on each entry, or null if none.  Upon success,
-     * further element processing is suppressed and the results of
-     * any other parallel invocations of the search function are
-     * ignored.
+     * 返回对每个条目应用给定搜索函数得到的非空结果，如果没有则返回null。
+     * 一旦成功，将抑制进一步的元素处理，并且忽略搜索函数的任何其他并行调用的结果。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param searchFunction a function returning a non-null
-     * result on success, else null
-     * @param <U> the return type of the search function
-     * @return a non-null result from applying the given search
-     * function on each entry, or null if none
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param searchFunction 成功时返回非空结果的函数，否则返回null
+     * @param <U> 搜索函数的返回类型
+     * @return 对每个条目应用给定搜索函数得到的非空结果，如果没有则返回null
      * @since 1.8
      */
     public <U> U searchEntries(long parallelismThreshold,
@@ -4243,13 +4158,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating all entries using the
-     * given reducer to combine values, or null if none.
+     * 返回使用给定的reducer组合所有条目的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating all entries
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有条目的累积结果
      * @since 1.8
      */
     public Map.Entry<K,V> reduceEntries(long parallelismThreshold,
@@ -4261,19 +4174,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all entries using the given reducer to combine values,
-     * or null if none.
+     * 返回使用给定的reducer组合所有条目的给定转换的累积结果，如果没有则返回null。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element, or null if there is no transformation (in
-     * which case it is not combined)
-     * @param reducer a commutative associative combining function
-     * @param <U> the return type of the transformer
-     * @return the result of accumulating the given transformation
-     * of all entries
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数，如果没有转换则返回null（在这种情况下不会被组合）
+     * @param reducer 一个可交换的关联组合函数
+     * @param <U> 转换器的返回类型
+     * @return 所有条目的给定转换的累积结果
      * @since 1.8
      */
     public <U> U reduceEntries(long parallelismThreshold,
@@ -4287,18 +4194,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all entries using the given reducer to combine values,
-     * and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有条目的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all entries
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有条目的给定转换的累积结果
      * @since 1.8
      */
     public double reduceEntriesToDouble(long parallelismThreshold,
@@ -4313,18 +4215,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all entries using the given reducer to combine values,
-     * and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有条目的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all entries
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有条目的给定转换的累积结果
      * @since 1.8
      */
     public long reduceEntriesToLong(long parallelismThreshold,
@@ -4339,18 +4236,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * Returns the result of accumulating the given transformation
-     * of all entries using the given reducer to combine values,
-     * and the given basis as an identity value.
+     * 返回使用给定的reducer组合所有条目的给定转换的累积结果，并使用给定的基准作为恒等值。
      *
-     * @param parallelismThreshold the (estimated) number of elements
-     * needed for this operation to be executed in parallel
-     * @param transformer a function returning the transformation
-     * for an element
-     * @param basis the identity (initial default value) for the reduction
-     * @param reducer a commutative associative combining function
-     * @return the result of accumulating the given transformation
-     * of all entries
+     * @param parallelismThreshold 需要并行执行此操作的（估计）元素数量
+     * @param transformer 返回元素转换结果的函数
+     * @param basis 规约的恒等值（初始默认值）
+     * @param reducer 一个可交换的关联组合函数
+     * @return 所有条目的给定转换的累积结果
      * @since 1.8
      */
     public int reduceEntriesToInt(long parallelismThreshold,
@@ -4368,7 +4260,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     /* ----------------Views -------------- */
 
     /**
-     * Base class for views.
+     * 视图的基类。
      */
     abstract static class CollectionView<K,V,E>
         implements Collection<E>, java.io.Serializable {
@@ -4377,15 +4269,14 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         CollectionView(ConcurrentHashMap<K,V> map)  { this.map = map; }
 
         /**
-         * Returns the map backing this view.
+         * 返回支持此视图的映射。
          *
-         * @return the map backing this view
+         * @return 支持此视图的映射
          */
         public ConcurrentHashMap<K,V> getMap() { return map; }
 
         /**
-         * Removes all of the elements from this view, by removing all
-         * the mappings from the map backing this view.
+         * 通过移除支持此视图的映射中的所有映射，从此视图中删除所有元素。
          */
         public final void clear()      { map.clear(); }
         public final int size()        { return map.size(); }
@@ -4394,12 +4285,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         // implementations below rely on concrete classes supplying these
         // abstract methods
         /**
-         * Returns an iterator over the elements in this collection.
+         * 返回此集合中元素的迭代器。
          *
-         * <p>The returned iterator is
-         * <a href="package-summary.html#Weakly"><i>weakly consistent</i></a>.
+         * <p>返回的迭代器是
+         * <a href="package-summary.html#Weakly"><i>弱一致性</i></a>.
          *
-         * @return an iterator over the elements in this collection
+         * @return 此集合中元素的迭代器
          */
         public abstract Iterator<E> iterator();
         public abstract boolean contains(Object o);
@@ -4460,15 +4351,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Returns a string representation of this collection.
-         * The string representation consists of the string representations
-         * of the collection's elements in the order they are returned by
-         * its iterator, enclosed in square brackets ({@code "[]"}).
-         * Adjacent elements are separated by the characters {@code ", "}
-         * (comma and space).  Elements are converted to strings as by
-         * {@link String#valueOf(Object)}.
+         * 返回此集合的字符串表示形式。
+         * 字符串表示形式由集合元素的字符串表示形式组成，按照它们由迭代器返回的顺序，封闭在方括号（{@code "[]"}）中。
+         * 相邻元素由字符 {@code ", "}（逗号和空格）分隔。
+         * 元素通过 {@link String#valueOf(Object)} 转换为字符串。
          *
-         * @return a string representation of this collection
+         * @return 此集合的字符串表示形式
          */
         public final String toString() {
             StringBuilder sb = new StringBuilder();
@@ -4523,13 +4411,13 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * A view of a ConcurrentHashMap as a {@link Set} of keys, in
-     * which additions may optionally be enabled by mapping to a
-     * common value.  This class cannot be directly instantiated.
-     * See {@link #keySet() keySet()},
-     * {@link #keySet(Object) keySet(V)},
-     * {@link #newKeySet() newKeySet()},
-     * {@link #newKeySet(int) newKeySet(int)}.
+     * ConcurrentHashMap作为键的{@link Set}视图，其中可以通过映射到一个共同的值来选择性地启用添加操作。
+     * 这个类不能直接实例化。
+     * 参见
+     * {@link #keySet() keySet()}、
+     * {@link #keySet(Object) keySet(V)}、
+     * {@link #newKeySet() newKeySet()}、
+     * {@link #newKeySet(int) newKeySet(int)}。
      *
      * @since 1.8
      */
@@ -4543,33 +4431,30 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Returns the default mapped value for additions,
-         * or {@code null} if additions are not supported.
+         * 返回添加操作的默认映射值，如果不支持添加操作则返回{@code null}。
          *
-         * @return the default mapped value for additions, or {@code null}
-         * if not supported
+         * @return 添加操作的默认映射值，如果不支持则返回{@code null}
          */
         public V getMappedValue() { return value; }
 
         /**
          * {@inheritDoc}
-         * @throws NullPointerException if the specified key is null
+         * @throws NullPointerException 如果指定的键为null
          */
         public boolean contains(Object o) { return map.containsKey(o); }
 
         /**
-         * Removes the key from this map view, by removing the key (and its
-         * corresponding value) from the backing map.  This method does
-         * nothing if the key is not in the map.
+         * 从此映射视图中移除键，通过从后备映射中移除键（及其对应的值）。
+         * 如果键不在映射中，此方法不执行任何操作。
          *
-         * @param  o the key to be removed from the backing map
-         * @return {@code true} if the backing map contained the specified key
-         * @throws NullPointerException if the specified key is null
+         * @param  o 要从后备映射中移除的键
+         * @return {@code true} 如果后备映射包含指定的键
+         * @throws NullPointerException 如果指定的键为null
          */
         public boolean remove(Object o) { return map.remove(o) != null; }
 
         /**
-         * @return an iterator over the keys of the backing map
+         * @return 后备映射键的迭代器
          */
         public Iterator<K> iterator() {
             Node<K,V>[] t;
@@ -4579,14 +4464,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Adds the specified key to this set view by mapping the key to
-         * the default mapped value in the backing map, if defined.
+         * 通过将键映射到后备映射中定义的默认映射值，将指定的键添加到此集合视图。
          *
-         * @param e key to be added
-         * @return {@code true} if this set changed as a result of the call
-         * @throws NullPointerException if the specified key is null
-         * @throws UnsupportedOperationException if no default mapped value
-         * for additions was provided
+         * @param e 要添加的键
+         * @return {@code true} 如果此调用导致集合发生变化
+         * @throws NullPointerException 如果指定的键为null
+         * @throws UnsupportedOperationException 如果没有提供用于添加操作的默认映射值
          */
         public boolean add(K e) {
             V v;
@@ -4596,15 +4479,12 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Adds all of the elements in the specified collection to this set,
-         * as if by calling {@link #add} on each one.
+         * 将指定集合中的所有元素添加到此集合中，就像对每个元素调用 {@link #add} 一样。
          *
-         * @param c the elements to be inserted into this set
-         * @return {@code true} if this set changed as a result of the call
-         * @throws NullPointerException if the collection or any of its
-         * elements are {@code null}
-         * @throws UnsupportedOperationException if no default mapped value
-         * for additions was provided
+         * @param c 要插入到此集合中的元素
+         * @return {@code true} 如果此调用导致集合发生变化
+         * @throws NullPointerException 如果集合或其任何元素为 {@code null}
+         * @throws UnsupportedOperationException 如果没有提供用于添加操作的默认映射值
          */
         public boolean addAll(Collection<? extends K> c) {
             boolean added = false;
@@ -4652,9 +4532,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * A view of a ConcurrentHashMap as a {@link Collection} of
-     * values, in which additions are disabled. This class cannot be
-     * directly instantiated. See {@link #values()}.
+     * ConcurrentHashMap作为值的{@link Collection}视图，其中添加操作被禁用。这个类不能直接实例化。
+     * 参见{@link #values()}。
      */
     static final class ValuesView<K,V> extends CollectionView<K,V,V>
         implements Collection<V>, java.io.Serializable {
@@ -4710,9 +4589,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     }
 
     /**
-     * A view of a ConcurrentHashMap as a {@link Set} of (key, value)
-     * entries.  This class cannot be directly instantiated. See
-     * {@link #entrySet()}.
+     * ConcurrentHashMap作为(键, 值)条目的{@link Set}视图。
+     * 这个类不能直接实例化。参见{@link #entrySet()}。
      */
     static final class EntrySetView<K,V> extends CollectionView<K,V,Map.Entry<K,V>>
         implements Set<Map.Entry<K,V>>, java.io.Serializable {
@@ -4737,7 +4615,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * @return an iterator over the entries of the backing map
+         * @return 支持此视图的映射条目的迭代器
          */
         public Iterator<Map.Entry<K,V>> iterator() {
             ConcurrentHashMap<K,V> m = map;
@@ -4801,8 +4679,8 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
     // -------------------------------------------------------
 
     /**
-     * Base class for bulk tasks. Repeats some fields and code from
-     * class Traverser, because we need to subclass CountedCompleter.
+     * 批量任务的基类。
+     * 重复了Traverser类中的一些字段和代码，因为我们需要继承CountedCompleter。
      */
     @SuppressWarnings("serial")
     abstract static class BulkTask<K,V,R> extends CountedCompleter<R> {
@@ -4830,7 +4708,7 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
 
         /**
-         * Same as Traverser version
+         * 与Traverser版本相同
          */
         final Node<K,V> advance() {
             Node<K,V> e;
@@ -4892,12 +4770,11 @@ public class ConcurrentHashMap<K,V> extends AbstractMap<K,V>
         }
     }
 
-    /*
-     * Task classes. Coded in a regular but ugly format/style to
-     * simplify checks that each variant differs in the right way from
-     * others. The null screenings exist because compilers cannot tell
-     * that we've already null-checked task arguments, so we force
-     * simplest hoisted bypass to help avoid convoluted traps.
+    /**
+     * 任务类。
+     * 用常规但丑陋的格式/风格编码，以简化检查每个变体与其他变体的正确差异方式。
+     * 空值筛选存在是因为编译器无法确定我们已经对任务参数进行了空值检查，
+     * 所以我们强制使用最简单的提升绕过来帮助避免复杂的陷阱。
      */
     @SuppressWarnings("serial")
     static final class ForEachKeyTask<K,V>

@@ -36,60 +36,46 @@
 package java.util;
 
 /**
- * This class provides skeletal implementations of some {@link Queue}
- * operations. The implementations in this class are appropriate when
- * the base implementation does <em>not</em> allow <tt>null</tt>
- * elements.  Methods {@link #add add}, {@link #remove remove}, and
- * {@link #element element} are based on {@link #offer offer}, {@link
- * #poll poll}, and {@link #peek peek}, respectively, but throw
- * exceptions instead of indicating failure via <tt>false</tt> or
- * <tt>null</tt> returns.
+ * 此类提供了一些{@link Queue}操作的骨架实现。
+ * 当基础实现<em>不</em>允许<tt>null</tt>元素时，本类中的实现是适用的。
+ * 方法{@link #add add}、{@link #remove remove}和{@link #element element}分别基于
+ * {@link #offer offer}、{@link #poll poll}和{@link #peek peek}，
+ * 但它们会抛出异常而不是通过<tt>false</tt>或<tt>null</tt>返回值来表示失败。
  *
- * <p>A <tt>Queue</tt> implementation that extends this class must
- * minimally define a method {@link Queue#offer} which does not permit
- * insertion of <tt>null</tt> elements, along with methods {@link
- * Queue#peek}, {@link Queue#poll}, {@link Collection#size}, and
- * {@link Collection#iterator}.  Typically, additional methods will be
- * overridden as well.  If these requirements cannot be met, consider
- * instead subclassing {@link AbstractCollection}.
+ * <p>扩展此类的<tt>Queue</tt>实现必须至少定义一个不允许插入<tt>null</tt>元素的方法{@link Queue#offer}，
+ * 以及方法{@link Queue#peek}、{@link Queue#poll}、{@link Collection#size}和{@link Collection#iterator}。
+ * 通常，还会重写其他方法。如果这些要求无法满足，请考虑改为继承{@link AbstractCollection}。
  *
- * <p>This class is a member of the
+ * <p>此类是
  * <a href="{@docRoot}/../technotes/guides/collections/index.html">
- * Java Collections Framework</a>.
+ * Java集合框架</a>的成员。
  *
  * @since 1.5
  * @author Doug Lea
- * @param <E> the type of elements held in this collection
+ * @param <E> 此集合中保存的元素类型
  */
 public abstract class AbstractQueue<E>
     extends AbstractCollection<E>
     implements Queue<E> {
 
     /**
-     * Constructor for use by subclasses.
+     * 供子类使用的构造函数。
      */
     protected AbstractQueue() {
     }
 
     /**
-     * Inserts the specified element into this queue if it is possible to do so
-     * immediately without violating capacity restrictions, returning
-     * <tt>true</tt> upon success and throwing an <tt>IllegalStateException</tt>
-     * if no space is currently available.
+     * 如果可以在不违反容量限制的情况下立即将指定元素插入此队列，则返回<tt>true</tt>；
+     * 如果当前没有可用空间，则抛出<tt>IllegalStateException</tt>。
      *
-     * <p>This implementation returns <tt>true</tt> if <tt>offer</tt> succeeds,
-     * else throws an <tt>IllegalStateException</tt>.
+     * <p>此实现在<tt>offer</tt>成功时返回<tt>true</tt>，否则抛出<tt>IllegalStateException</tt>。
      *
-     * @param e the element to add
-     * @return <tt>true</tt> (as specified by {@link Collection#add})
-     * @throws IllegalStateException if the element cannot be added at this
-     *         time due to capacity restrictions
-     * @throws ClassCastException if the class of the specified element
-     *         prevents it from being added to this queue
-     * @throws NullPointerException if the specified element is null and
-     *         this queue does not permit null elements
-     * @throws IllegalArgumentException if some property of this element
-     *         prevents it from being added to this queue
+     * @param e 要添加的元素
+     * @return <tt>true</tt>（按照{@link Collection#add}的规定）
+     * @throws IllegalStateException 如果由于容量限制，此时无法添加元素
+     * @throws ClassCastException 如果指定元素的类阻止将其添加到此队列
+     * @throws NullPointerException 如果指定元素为null且此队列不允许null元素
+     * @throws IllegalArgumentException 如果指定元素的某些属性阻止将其添加到此队列
      */
     public boolean add(E e) {
         if (offer(e))
@@ -99,15 +85,12 @@ public abstract class AbstractQueue<E>
     }
 
     /**
-     * Retrieves and removes the head of this queue.  This method differs
-     * from {@link #poll poll} only in that it throws an exception if this
-     * queue is empty.
+     * 获取并移除此队列的头部元素。此方法与{@link #poll poll}的唯一区别是当队列为空时会抛出异常。
      *
-     * <p>This implementation returns the result of <tt>poll</tt>
-     * unless the queue is empty.
+     * <p>除非队列为空，否则此实现返回<tt>poll</tt>的结果。
      *
-     * @return the head of this queue
-     * @throws NoSuchElementException if this queue is empty
+     * @return 此队列的头部元素
+     * @throws NoSuchElementException 如果此队列为空
      */
     public E remove() {
         E x = poll();
@@ -118,15 +101,12 @@ public abstract class AbstractQueue<E>
     }
 
     /**
-     * Retrieves, but does not remove, the head of this queue.  This method
-     * differs from {@link #peek peek} only in that it throws an exception if
-     * this queue is empty.
+     * 获取但不移除此队列的头部元素。此方法与{@link #peek peek}的唯一区别是当队列为空时会抛出异常。
      *
-     * <p>This implementation returns the result of <tt>peek</tt>
-     * unless the queue is empty.
+     * <p>除非队列为空，否则此实现返回<tt>peek</tt>的结果。
      *
-     * @return the head of this queue
-     * @throws NoSuchElementException if this queue is empty
+     * @return 此队列的头部元素
+     * @throws NoSuchElementException 如果此队列为空
      */
     public E element() {
         E x = peek();
@@ -137,11 +117,10 @@ public abstract class AbstractQueue<E>
     }
 
     /**
-     * Removes all of the elements from this queue.
-     * The queue will be empty after this call returns.
+     * 从此队列中移除所有元素。
+     * 该调用返回后队列将为空。
      *
-     * <p>This implementation repeatedly invokes {@link #poll poll} until it
-     * returns <tt>null</tt>.
+     * <p>此实现重复调用{@link #poll poll}直到返回<tt>null</tt>。
      */
     public void clear() {
         while (poll() != null)
@@ -149,32 +128,19 @@ public abstract class AbstractQueue<E>
     }
 
     /**
-     * Adds all of the elements in the specified collection to this
-     * queue.  Attempts to addAll of a queue to itself result in
-     * <tt>IllegalArgumentException</tt>. Further, the behavior of
-     * this operation is undefined if the specified collection is
-     * modified while the operation is in progress.
+     * 将指定集合中的所有元素添加到此队列中。
+     * 尝试将队列添加到其自身会导致<tt>IllegalArgumentException</tt>。
+     * 此外，如果在操作进行过程中修改了指定的集合，则此操作的行为是未定义的。
      *
-     * <p>This implementation iterates over the specified collection,
-     * and adds each element returned by the iterator to this
-     * queue, in turn.  A runtime exception encountered while
-     * trying to add an element (including, in particular, a
-     * <tt>null</tt> element) may result in only some of the elements
-     * having been successfully added when the associated exception is
-     * thrown.
+     * <p>此实现遍历指定的集合，并依次将迭代器返回的每个元素添加到此队列中。
+     * 在尝试添加元素（特别是<tt>null</tt>元素）时遇到的运行时异常可能导致在抛出相关异常时只有部分元素成功添加。
      *
-     * @param c collection containing elements to be added to this queue
-     * @return <tt>true</tt> if this queue changed as a result of the call
-     * @throws ClassCastException if the class of an element of the specified
-     *         collection prevents it from being added to this queue
-     * @throws NullPointerException if the specified collection contains a
-     *         null element and this queue does not permit null elements,
-     *         or if the specified collection is null
-     * @throws IllegalArgumentException if some property of an element of the
-     *         specified collection prevents it from being added to this
-     *         queue, or if the specified collection is this queue
-     * @throws IllegalStateException if not all the elements can be added at
-     *         this time due to insertion restrictions
+     * @param c 包含要添加到此队列的元素的集合
+     * @return 如果此队列因调用而改变，则返回<tt>true</tt>
+     * @throws ClassCastException 如果指定集合的元素的类阻止将其添加到此队列
+     * @throws NullPointerException 如果指定的集合包含null元素且此队列不允许null元素，或者如果指定的集合为null
+     * @throws IllegalArgumentException 如果指定集合的元素的某些属性阻止将其添加到此队列，或者如果指定的集合是此队列本身
+     * @throws IllegalStateException 如果由于插入限制，此时无法添加所有元素
      * @see #add(Object)
      */
     public boolean addAll(Collection<? extends E> c) {

@@ -30,158 +30,102 @@ import java.util.function.IntConsumer;
 import java.util.function.LongConsumer;
 
 /**
- * An object for traversing and partitioning elements of a source.  The source
- * of elements covered by a Spliterator could be, for example, an array, a
- * {@link Collection}, an IO channel, or a generator function.
+ * 一个用于遍历和划分源元素的对象。
+ * Spliterator 覆盖的元素源可以是数组、{@link Collection}、IO 通道或生成器函数等。
  *
- * <p>A Spliterator may traverse elements individually ({@link
- * #tryAdvance tryAdvance()}) or sequentially in bulk
- * ({@link #forEachRemaining forEachRemaining()}).
+ * <p>Spliterator 可以单独遍历元素（{@link #tryAdvance tryAdvance()}）
+ * 或以批量方式按顺序遍历（{@link #forEachRemaining forEachRemaining()}）。
  *
- * <p>A Spliterator may also partition off some of its elements (using
- * {@link #trySplit}) as another Spliterator, to be used in
- * possibly-parallel operations.  Operations using a Spliterator that
- * cannot split, or does so in a highly imbalanced or inefficient
- * manner, are unlikely to benefit from parallelism.  Traversal
- * and splitting exhaust elements; each Spliterator is useful for only a single
- * bulk computation.
+ * <p>Spliterator 还可以将其部分元素划分为另一个 Spliterator（使用{@link #trySplit}），用于可能的并行操作。
+ * 使用无法分割或以高度不平衡或低效方式分割的 Spliterator 的操作不太可能从并行处理中获益。
+ * 遍历和分割会耗尽元素；每个 Spliterator 仅用于单次批量计算。
  *
- * <p>A Spliterator also reports a set of {@link #characteristics()} of its
- * structure, source, and elements from among {@link #ORDERED},
- * {@link #DISTINCT}, {@link #SORTED}, {@link #SIZED}, {@link #NONNULL},
- * {@link #IMMUTABLE}, {@link #CONCURRENT}, and {@link #SUBSIZED}. These may
- * be employed by Spliterator clients to control, specialize or simplify
- * computation.  For example, a Spliterator for a {@link Collection} would
- * report {@code SIZED}, a Spliterator for a {@link Set} would report
- * {@code DISTINCT}, and a Spliterator for a {@link SortedSet} would also
- * report {@code SORTED}.  Characteristics are reported as a simple unioned bit
- * set.
+ * <p>Spliterator 还会从
+ * {@link #ORDERED}、{@link #DISTINCT}、{@link #SORTED}、
+ * {@link #SIZED}、{@link #NONNULL}、{@link #IMMUTABLE}、{@link #CONCURRENT}和 {@link #SUBSIZED}
+ * 中报告其结构、源和元素的一组 {@link #characteristics()}。
+ * 这些特性可被 Spliterator 客户端用于控制、专门化或简化计算。
+ * 例如，{@link Collection} 的 Spliterator 会报告 {@code SIZED}，{@link Set} 的 Spliterator 会报告 {@code DISTINCT}，
+ * 而 {@link SortedSet} 的 Spliterator 还会报告 {@code SORTED}。
+ * 特性以简单的联合位集形式报告。
  *
- * Some characteristics additionally constrain method behavior; for example if
- * {@code ORDERED}, traversal methods must conform to their documented ordering.
- * New characteristics may be defined in the future, so implementors should not
- * assign meanings to unlisted values.
+ * 某些特性还会约束方法行为；
+ * 例如，如果具有 {@code ORDERED} 特性，则遍历方法必须符合其文档中指定的顺序。
+ * 将来可能会定义新的特性，因此实现者不应为未列出的值赋予含义。
  *
- * <p><a name="binding">A Spliterator that does not report {@code IMMUTABLE} or
- * {@code CONCURRENT} is expected to have a documented policy concerning:
- * when the spliterator <em>binds</em> to the element source; and detection of
- * structural interference of the element source detected after binding.</a>  A
- * <em>late-binding</em> Spliterator binds to the source of elements at the
- * point of first traversal, first split, or first query for estimated size,
- * rather than at the time the Spliterator is created.  A Spliterator that is
- * not <em>late-binding</em> binds to the source of elements at the point of
- * construction or first invocation of any method.  Modifications made to the
- * source prior to binding are reflected when the Spliterator is traversed.
- * After binding a Spliterator should, on a best-effort basis, throw
- * {@link ConcurrentModificationException} if structural interference is
- * detected.  Spliterators that do this are called <em>fail-fast</em>.  The
- * bulk traversal method ({@link #forEachRemaining forEachRemaining()}) of a
- * Spliterator may optimize traversal and check for structural interference
- * after all elements have been traversed, rather than checking per-element and
- * failing immediately.
+ * <p><a name="binding">不报告 {@code IMMUTABLE} 或 {@code CONCURRENT} 的 Spliterator 应当具有明确的文档策略，涉及：
+ * spliterator 何时<em>绑定</em>到元素源；以及绑定后如何检测元素源的结构干扰。</a>
+ * <em>延迟绑定</em> Spliterator 在首次遍历、首次分割或首次查询估计大小时才绑定到元素源，而不是在创建 Spliterator 时绑定。
+ * 非<em>延迟绑定</em>的 Spliterator 在构造时或首次调用任何方法时就会绑定到元素源。
+ * 在绑定前对源所做的修改会在遍历 Spliterator 时反映出来。
+ * 绑定后，Spliterator 应尽最大努力在检测到结构干扰时抛出 {@link ConcurrentModificationException}。
+ * 这样做的 Spliterator 称为<em>快速失败</em>。
+ * Spliterator 的批量遍历方法（{@link #forEachRemaining forEachRemaining()}）可以优化遍历，
+ * 并在遍历所有元素后检查结构干扰，而不是逐个元素检查并立即失败。
  *
- * <p>Spliterators can provide an estimate of the number of remaining elements
- * via the {@link #estimateSize} method.  Ideally, as reflected in characteristic
- * {@link #SIZED}, this value corresponds exactly to the number of elements
- * that would be encountered in a successful traversal.  However, even when not
- * exactly known, an estimated value value may still be useful to operations
- * being performed on the source, such as helping to determine whether it is
- * preferable to split further or traverse the remaining elements sequentially.
+ * <p>Spliterator 可以通过 {@link #estimateSize} 方法提供剩余元素数量的估计值。
+ * 理想情况下，正如特性 {@link #SIZED} 所反映的，此值精确对应于在成功遍历中会遇到的元素数量。
+ * 但是，即使不能精确得知，估计值对于在源上执行的操作仍然可能有用，例如帮助确定是进一步分割还是按顺序遍历剩余元素更为可取。
  *
- * <p>Despite their obvious utility in parallel algorithms, spliterators are not
- * expected to be thread-safe; instead, implementations of parallel algorithms
- * using spliterators should ensure that the spliterator is only used by one
- * thread at a time.  This is generally easy to attain via <em>serial
- * thread-confinement</em>, which often is a natural consequence of typical
- * parallel algorithms that work by recursive decomposition.  A thread calling
- * {@link #trySplit()} may hand over the returned Spliterator to another thread,
- * which in turn may traverse or further split that Spliterator.  The behaviour
- * of splitting and traversal is undefined if two or more threads operate
- * concurrently on the same spliterator.  If the original thread hands a
- * spliterator off to another thread for processing, it is best if that handoff
- * occurs before any elements are consumed with {@link #tryAdvance(Consumer)
- * tryAdvance()}, as certain guarantees (such as the accuracy of
- * {@link #estimateSize()} for {@code SIZED} spliterators) are only valid before
- * traversal has begun.
+ * <p>尽管它们在并行算法中有明显的用处，Spliterator 并不期望是线程安全的；
+ * 相反，使用 Spliterator 的并行算法实现应确保每次只有一个线程使用 Spliterator。
+ * 这通常通过<em>串行线程封闭</em>容易实现，这往往是通过递归分解工作的典型并行算法的自然结果。
+ * 调用 {@link #trySplit()} 的线程可能会将返回的 Spliterator 交给另一个线程，而该线程又可能遍历或进一步分割该 Spliterator。
+ * 如果两个或更多线程在同一个 spliterator 上同时操作，则分割和遍历的行为是未定义的。
+ * 如果原始线程将 spliterator 交给另一个线程进行处理，最好在使用 {@link #tryAdvance(Consumer) tryAdvance()} 消费任何元素之前进行交接，
+ * 因为某些保证（如 {@code SIZED} spliterator 的 {@link #estimateSize()} 的准确性）仅在遍历开始前有效。
  *
- * <p>Primitive subtype specializations of {@code Spliterator} are provided for
- * {@link OfInt int}, {@link OfLong long}, and {@link OfDouble double} values.
- * The subtype default implementations of
- * {@link Spliterator#tryAdvance(java.util.function.Consumer)}
- * and {@link Spliterator#forEachRemaining(java.util.function.Consumer)} box
- * primitive values to instances of their corresponding wrapper class.  Such
- * boxing may undermine any performance advantages gained by using the primitive
- * specializations.  To avoid boxing, the corresponding primitive-based methods
- * should be used.  For example,
- * {@link Spliterator.OfInt#tryAdvance(java.util.function.IntConsumer)}
- * and {@link Spliterator.OfInt#forEachRemaining(java.util.function.IntConsumer)}
- * should be used in preference to
- * {@link Spliterator.OfInt#tryAdvance(java.util.function.Consumer)} and
- * {@link Spliterator.OfInt#forEachRemaining(java.util.function.Consumer)}.
- * Traversal of primitive values using boxing-based methods
- * {@link #tryAdvance tryAdvance()} and
+ * <p>{@code Spliterator} 的原始类型专门化提供了 {@link OfInt int}、{@link OfLong long} 和 {@link OfDouble double} 值的实现。
+ * 子类型对 {@link Spliterator#tryAdvance(java.util.function.Consumer)} 和
+ * {@link Spliterator#forEachRemaining(java.util.function.Consumer)} 的默认实现
+ * 会将原始值装箱为其对应包装类的实例。
+ * 这种装箱可能会抵消使用原始类型专门化所获得的任何性能优势。
+ * 要避免装箱，应使用相应的基于原始类型的方法。例如，
+ * {@link Spliterator.OfInt#tryAdvance(java.util.function.IntConsumer)} 和
+ * {@link Spliterator.OfInt#forEachRemaining(java.util.function.IntConsumer)}
+ * 应优先于 {@link Spliterator.OfInt#tryAdvance(java.util.function.Consumer)}
+ * 和 {@link Spliterator.OfInt#forEachRemaining(java.util.function.Consumer)} 使用。
+ * 使用基于装箱的方法 {@link #tryAdvance tryAdvance()} 和
  * {@link #forEachRemaining(java.util.function.Consumer) forEachRemaining()}
- * does not affect the order in which the values, transformed to boxed values,
- * are encountered.
+ * 遍历原始值不会影响这些值（转换为装箱值后）被遇到的顺序。
  *
  * @apiNote
- * <p>Spliterators, like {@code Iterator}s, are for traversing the elements of
- * a source.  The {@code Spliterator} API was designed to support efficient
- * parallel traversal in addition to sequential traversal, by supporting
- * decomposition as well as single-element iteration.  In addition, the
- * protocol for accessing elements via a Spliterator is designed to impose
- * smaller per-element overhead than {@code Iterator}, and to avoid the inherent
- * race involved in having separate methods for {@code hasNext()} and
- * {@code next()}.
+ * <p>Spliterator 与 {@code Iterator} 一样，用于遍历源的元素。
+ * {@code Spliterator} API 设计用于支持高效的并行遍历和顺序遍历，通过支持分解和单元素迭代。
+ * 此外，通过 Spliterator 访问元素的协议旨在施加比 {@code Iterator} 更小的每元素开销，
+ * 并避免 {@code hasNext()} 和 {@code next()} 这两个分离方法固有的竞争问题。
  *
- * <p>For mutable sources, arbitrary and non-deterministic behavior may occur if
- * the source is structurally interfered with (elements added, replaced, or
- * removed) between the time that the Spliterator binds to its data source and
- * the end of traversal.  For example, such interference will produce arbitrary,
- * non-deterministic results when using the {@code java.util.stream} framework.
+ * <p>对于可变源，如果在 Spliterator 绑定到其数据源和遍历结束之间对源进行结构干扰（添加、替换或删除元素），可能会发生任意和不确定的行为。
+ * 例如，在使用{@code java.util.stream} 框架时，这种干扰将产生任意的、不确定的结果。
  *
- * <p>Structural interference of a source can be managed in the following ways
- * (in approximate order of decreasing desirability):
+ * <p>可以通过以下方式管理源的结构干扰（按可取性递减的近似顺序）：
  * <ul>
- * <li>The source cannot be structurally interfered with.
- * <br>For example, an instance of
- * {@link java.util.concurrent.CopyOnWriteArrayList} is an immutable source.
- * A Spliterator created from the source reports a characteristic of
- * {@code IMMUTABLE}.</li>
- * <li>The source manages concurrent modifications.
- * <br>For example, a key set of a {@link java.util.concurrent.ConcurrentHashMap}
- * is a concurrent source.  A Spliterator created from the source reports a
- * characteristic of {@code CONCURRENT}.</li>
- * <li>The mutable source provides a late-binding and fail-fast Spliterator.
- * <br>Late binding narrows the window during which interference can affect
- * the calculation; fail-fast detects, on a best-effort basis, that structural
- * interference has occurred after traversal has commenced and throws
- * {@link ConcurrentModificationException}.  For example, {@link ArrayList},
- * and many other non-concurrent {@code Collection} classes in the JDK, provide
- * a late-binding, fail-fast spliterator.</li>
- * <li>The mutable source provides a non-late-binding but fail-fast Spliterator.
- * <br>The source increases the likelihood of throwing
- * {@code ConcurrentModificationException} since the window of potential
- * interference is larger.</li>
- * <li>The mutable source provides a late-binding and non-fail-fast Spliterator.
- * <br>The source risks arbitrary, non-deterministic behavior after traversal
- * has commenced since interference is not detected.
+ * <li>源不能被结构干扰。
+ * <br>例如，{@link java.util.concurrent.CopyOnWriteArrayList} 的实例是一个不可变源。
+ * 从该源创建的 Spliterator 报告 {@code IMMUTABLE} 特性。</li>
+ * <li>源管理并发修改。
+ * <br>例如，{@link java.util.concurrent.ConcurrentHashMap} 的键集是一个并发源。
+ * 从该源创建的 Spliterator 报告 {@code CONCURRENT} 特性。</li>
+ * <li>可变源提供延迟绑定和快速失败的 Spliterator。
+ * <br>延迟绑定缩小了干扰可能影响计算的窗口；快速失败在遍历开始后尽最大努力检测到已发生的结构干扰，并抛出 {@link ConcurrentModificationException}。
+ * 例如，{@link ArrayList}和 JDK 中许多其他非并发的 {@code Collection} 类提供了延迟绑定、快速失败的 spliterator。</li>
+ * <li>可变源提供非延迟绑定但快速失败的 Spliterator。
+ * <br>源增加了抛出 {@code ConcurrentModificationException} 的可能性，因为潜在干扰的窗口更大。</li>
+ * <li>可变源提供延迟绑定但非快速失败的 Spliterator。
+ * <br>源冒着在遍历开始后出现任意的、不确定性行为的风险，因为不会检测到干扰。
  * </li>
- * <li>The mutable source provides a non-late-binding and non-fail-fast
- * Spliterator.
- * <br>The source increases the risk of arbitrary, non-deterministic behavior
- * since non-detected interference may occur after construction.
+ * <li>可变源提供非延迟绑定且非快速失败的 Spliterator。
+ * <br>源增加了任意、不确定行为的风险，因为在构造后可能发生未检测到的干扰。
  * </li>
  * </ul>
  *
- * <p><b>Example.</b> Here is a class (not a very useful one, except
- * for illustration) that maintains an array in which the actual data
- * are held in even locations, and unrelated tag data are held in odd
- * locations. Its Spliterator ignores the tags.
+ * <p><b>示例。</b> 这是一个类（除了用于说明外，并不是很有用），它维护一个数组，
+ * 其中实际数据保存在偶数位置，而无关的标签数据保存在奇数位置。
+ * 它的 Spliterator 忽略这些标签。
  *
  * <pre> {@code
  * class TaggedArray<T> {
- *   private final Object[] elements; // immutable after construction
+ *   private final Object[] elements; // 在构造后不可变
  *   TaggedArray(T[] data, Object[] tags) {
  *     int size = data.length;
  *     if (tags.length != size) throw new IllegalArgumentException();
@@ -198,8 +142,8 @@ import java.util.function.LongConsumer;
  *
  *   static class TaggedArraySpliterator<T> implements Spliterator<T> {
  *     private final Object[] array;
- *     private int origin; // current index, advanced on split or traversal
- *     private final int fence; // one past the greatest index
+ *     private int origin; // 当前索引，在分割或遍历时推进
+ *     private final int fence; // 最大索引的后一位
  *
  *     TaggedArraySpliterator(Object[] array, int origin, int fence) {
  *       this.array = array; this.origin = origin; this.fence = fence;
@@ -216,18 +160,18 @@ import java.util.function.LongConsumer;
  *         origin += 2;
  *         return true;
  *       }
- *       else // cannot advance
+ *       else // 无法前进
  *         return false;
  *     }
  *
  *     public Spliterator<T> trySplit() {
- *       int lo = origin; // divide range in half
- *       int mid = ((lo + fence) >>> 1) & ~1; // force midpoint to be even
- *       if (lo < mid) { // split out left half
- *         origin = mid; // reset this Spliterator's origin
+ *       int lo = origin; // 将范围一分为二
+ *       int mid = ((lo + fence) >>> 1) & ~1; // 强制中点为偶数
+ *       if (lo < mid) { // 分割出左半部分
+ *         origin = mid; // 重置此 Spliterator 的起点
  *         return new TaggedArraySpliterator<>(array, lo, mid);
  *       }
- *       else       // too small to split
+ *       else       // 太小无法分割
  *         return null;
  *     }
  *
@@ -241,16 +185,12 @@ import java.util.function.LongConsumer;
  *   }
  * }}</pre>
  *
- * <p>As an example how a parallel computation framework, such as the
- * {@code java.util.stream} package, would use Spliterator in a parallel
- * computation, here is one way to implement an associated parallel forEach,
- * that illustrates the primary usage idiom of splitting off subtasks until
- * the estimated amount of work is small enough to perform
- * sequentially. Here we assume that the order of processing across
- * subtasks doesn't matter; different (forked) tasks may further split
- * and process elements concurrently in undetermined order.  This
- * example uses a {@link java.util.concurrent.CountedCompleter};
- * similar usages apply to other parallel task constructions.
+ * <p>作为一个示例，说明并行计算框架（如 {@code java.util.stream} 包）如何在并行计算中使用 Spliterator，
+ * 这里是实现关联并行 forEach 的一种方式，展示了主要的用法：
+ * 分割子任务直到估计的工作量小到足以顺序执行。
+ * 在这里，我们假设跨子任务处理的顺序无关紧要；不同的（派生的）任务可能进一步分割并以未确定顺序并发处理元素。
+ * 此示例使用 {@link java.util.concurrent.CountedCompleter}；
+ * 类似的用法也适用于其他并行任务结构。
  *
  * <pre>{@code
  * static <T> void parEach(TaggedArray<T> a, Consumer<T> action) {
@@ -284,312 +224,229 @@ import java.util.function.LongConsumer;
  * }}</pre>
  *
  * @implNote
- * If the boolean system property {@code org.openjdk.java.util.stream.tripwire}
- * is set to {@code true} then diagnostic warnings are reported if boxing of
- * primitive values occur when operating on primitive subtype specializations.
+ * 如果布尔系统属性 {@code org.openjdk.java.util.stream.tripwire} 设置为 {@code true}，
+ * 则当对原始类型的专门化进行操作时发生原始值装箱，将报告诊断警告。
  *
- * @param <T> the type of elements returned by this Spliterator
+ * @param <T> 此 Spliterator 返回的元素类型
  *
  * @see Collection
  * @since 1.8
  */
 public interface Spliterator<T> {
     /**
-     * If a remaining element exists, performs the given action on it,
-     * returning {@code true}; else returns {@code false}.  If this
-     * Spliterator is {@link #ORDERED} the action is performed on the
-     * next element in encounter order.  Exceptions thrown by the
-     * action are relayed to the caller.
+     * 如果存在剩余元素，则对其执行给定操作，返回 {@code true}；否则返回 {@code false}。
+     * 如果这个 Spliterator 是 {@link #ORDERED}，则按照遇到顺序对下一个元素执行操作。
+     * 由操作抛出的异常会传递给调用者。
      *
-     * @param action The action
-     * @return {@code false} if no remaining elements existed
-     * upon entry to this method, else {@code true}.
-     * @throws NullPointerException if the specified action is null
+     * @param action 要执行的操作
+     * @return 如果在进入此方法时不存在剩余元素，则返回 {@code false}，否则返回 {@code true}。
+     * @throws NullPointerException 如果指定的操作为 null
      */
     boolean tryAdvance(Consumer<? super T> action);
 
     /**
-     * Performs the given action for each remaining element, sequentially in
-     * the current thread, until all elements have been processed or the action
-     * throws an exception.  If this Spliterator is {@link #ORDERED}, actions
-     * are performed in encounter order.  Exceptions thrown by the action
-     * are relayed to the caller.
+     * 对每个剩余元素执行给定操作，按顺序在当前线程中执行，直到所有元素都被处理完或操作抛出异常。
+     * 如果这个 Spliterator是 {@link #ORDERED}，则按照遇到顺序执行操作。
+     * 由操作抛出的异常会传递给调用者。
      *
      * @implSpec
-     * The default implementation repeatedly invokes {@link #tryAdvance} until
-     * it returns {@code false}.  It should be overridden whenever possible.
+     * 默认实现重复调用 {@link #tryAdvance} 直到它返回 {@code false}。应尽可能重写此方法。
      *
-     * @param action The action
-     * @throws NullPointerException if the specified action is null
+     * @param action 要执行的操作
+     * @throws NullPointerException 如果指定的操作为 null
      */
     default void forEachRemaining(Consumer<? super T> action) {
         do { } while (tryAdvance(action));
     }
 
     /**
-     * If this spliterator can be partitioned, returns a Spliterator
-     * covering elements, that will, upon return from this method, not
-     * be covered by this Spliterator.
+     * 如果此spliterator可以被分割，则返回一个Spliterator，
+     * 该Spliterator覆盖的元素在本方法返回后将不被此Spliterator覆盖。
      *
-     * <p>If this Spliterator is {@link #ORDERED}, the returned Spliterator
-     * must cover a strict prefix of the elements.
+     * <p>如果此Spliterator是{@link #ORDERED}，则返回的Spliterator必须覆盖元素的严格前缀。
      *
-     * <p>Unless this Spliterator covers an infinite number of elements,
-     * repeated calls to {@code trySplit()} must eventually return {@code null}.
-     * Upon non-null return:
+     * <p>除非此Spliterator覆盖无限数量的元素，否则重复调用{@code trySplit()}最终必须返回{@code null}。
+     * 当返回非null时：
      * <ul>
-     * <li>the value reported for {@code estimateSize()} before splitting,
-     * must, after splitting, be greater than or equal to {@code estimateSize()}
-     * for this and the returned Spliterator; and</li>
-     * <li>if this Spliterator is {@code SUBSIZED}, then {@code estimateSize()}
-     * for this spliterator before splitting must be equal to the sum of
-     * {@code estimateSize()} for this and the returned Spliterator after
-     * splitting.</li>
+     * <li>在分割前报告的{@code estimateSize()}值，
+     * 必须在分割后大于或等于此Spliterator和返回的Spliterator的{@code estimateSize()}之和；以及</li>
+     * <li>如果此Spliterator是{@code SUBSIZED}，则此spliterator在分割前的{@code estimateSize()}
+     * 必须等于分割后此Spliterator和返回的Spliterator的{@code estimateSize()}之和。</li>
      * </ul>
      *
-     * <p>This method may return {@code null} for any reason,
-     * including emptiness, inability to split after traversal has
-     * commenced, data structure constraints, and efficiency
-     * considerations.
+     * <p>此方法可能因任何原因返回{@code null}，包括空集、遍历开始后无法分割、数据结构约束和效率考虑。
      *
      * @apiNote
-     * An ideal {@code trySplit} method efficiently (without
-     * traversal) divides its elements exactly in half, allowing
-     * balanced parallel computation.  Many departures from this ideal
-     * remain highly effective; for example, only approximately
-     * splitting an approximately balanced tree, or for a tree in
-     * which leaf nodes may contain either one or two elements,
-     * failing to further split these nodes.  However, large
-     * deviations in balance and/or overly inefficient {@code
-     * trySplit} mechanics typically result in poor parallel
-     * performance.
+     * 理想的{@code trySplit}方法能高效地（无需遍历）将其元素精确地一分为二，从而允许平衡的并行计算。
+     * 许多偏离这种理想情况的做法仍然非常有效；
+     * 例如，仅近似地分割一个近似平衡的树，或对于一个叶节点可能包含一个或两个元素的树，不再进一步分割这些节点。
+     * 然而，大幅度的不平衡和/或过度低效的{@code trySplit}机制通常会导致较差的并行性能。
      *
-     * @return a {@code Spliterator} covering some portion of the
-     * elements, or {@code null} if this spliterator cannot be split
+     * @return 覆盖部分元素的{@code Spliterator}，或者如果此spliterator无法分割则返回{@code null}
      */
     Spliterator<T> trySplit();
 
     /**
-     * Returns an estimate of the number of elements that would be
-     * encountered by a {@link #forEachRemaining} traversal, or returns {@link
-     * Long#MAX_VALUE} if infinite, unknown, or too expensive to compute.
+     * 返回通过{@link #forEachRemaining}遍历将遇到的元素数量的估计值，
+     * 如果是无限的、未知的或计算成本过高，则返回{@link Long#MAX_VALUE}。
      *
-     * <p>If this Spliterator is {@link #SIZED} and has not yet been partially
-     * traversed or split, or this Spliterator is {@link #SUBSIZED} and has
-     * not yet been partially traversed, this estimate must be an accurate
-     * count of elements that would be encountered by a complete traversal.
-     * Otherwise, this estimate may be arbitrarily inaccurate, but must decrease
-     * as specified across invocations of {@link #trySplit}.
+     * <p>如果此Spliterator是{@link #SIZED}且尚未被部分遍历或分割，
+     * 或者此Spliterator是{@link #SUBSIZED}且尚未被部分遍历，
+     * 则此估计值必须准确反映完整遍历将遇到的元素数量。
+     * 否则，此估计值可能任意不精确，但必须按照{@link #trySplit}调用中指定的方式减少。
      *
      * @apiNote
-     * Even an inexact estimate is often useful and inexpensive to compute.
-     * For example, a sub-spliterator of an approximately balanced binary tree
-     * may return a value that estimates the number of elements to be half of
-     * that of its parent; if the root Spliterator does not maintain an
-     * accurate count, it could estimate size to be the power of two
-     * corresponding to its maximum depth.
+     * 即使是不精确的估计值通常也很有用且计算成本低。
+     * 例如，一个近似平衡二叉树的子分割器可能返回一个值，该值估计元素数量为其父级的一半；
+     * 如果根Spliterator不维护准确计数，它可以估计大小为与其最大深度对应的2的幂。
      *
-     * @return the estimated size, or {@code Long.MAX_VALUE} if infinite,
-     *         unknown, or too expensive to compute.
+     * @return 估计的大小，如果是无限的、未知的或计算成本过高，则返回{@code Long.MAX_VALUE}。
      */
     long estimateSize();
 
     /**
-     * Convenience method that returns {@link #estimateSize()} if this
-     * Spliterator is {@link #SIZED}, else {@code -1}.
+     * 便捷方法，如果这个 Spliterator 具有 {@link #SIZED} 特性，
+     * 则返回 {@link #estimateSize()}，否则返回 {@code -1}。
      * @implSpec
-     * The default implementation returns the result of {@code estimateSize()}
-     * if the Spliterator reports a characteristic of {@code SIZED}, and
-     * {@code -1} otherwise.
+     * 默认实现在 Spliterator 报告具有 {@code SIZED} 特性时返回 {@code estimateSize()} 的结果，否则返回 {@code -1}。
      *
-     * @return the exact size, if known, else {@code -1}.
+     * @return 如果已知，则返回确切大小，否则返回 {@code -1}。
      */
     default long getExactSizeIfKnown() {
         return (characteristics() & SIZED) == 0 ? -1L : estimateSize();
     }
 
     /**
-     * Returns a set of characteristics of this Spliterator and its
-     * elements. The result is represented as ORed values from {@link
-     * #ORDERED}, {@link #DISTINCT}, {@link #SORTED}, {@link #SIZED},
-     * {@link #NONNULL}, {@link #IMMUTABLE}, {@link #CONCURRENT},
-     * {@link #SUBSIZED}.  Repeated calls to {@code characteristics()} on
-     * a given spliterator, prior to or in-between calls to {@code trySplit},
-     * should always return the same result.
+     * 返回此 Spliterator 及其元素的特性集合。结果表示为来自
+     * {@link #ORDERED}、{@link #DISTINCT}、{@link #SORTED}、{@link #SIZED}、
+     * {@link #NONNULL}、{@link #IMMUTABLE}、{@link #CONCURRENT}和 {@link #SUBSIZED} 的按位或值。
+     * 在调用 {@code trySplit} 之前或之间对给定 spliterator 重复调用 {@code characteristics()} 应始终返回相同的结果。
      *
-     * <p>If a Spliterator reports an inconsistent set of
-     * characteristics (either those returned from a single invocation
-     * or across multiple invocations), no guarantees can be made
-     * about any computation using this Spliterator.
+     * <p>如果 Spliterator 报告了不一致的特性集合（无论是单次调用返回的还是跨多次调用），则无法对使用此 Spliterator 的任何计算做出保证。
      *
-     * @apiNote The characteristics of a given spliterator before splitting
-     * may differ from the characteristics after splitting.  For specific
-     * examples see the characteristic values {@link #SIZED}, {@link #SUBSIZED}
-     * and {@link #CONCURRENT}.
+     * @apiNote 给定 spliterator 在分割前的特性可能与分割后的特性不同。
+     * 具体示例请参见特性值 {@link #SIZED}、{@link #SUBSIZED}和 {@link #CONCURRENT}。
      *
-     * @return a representation of characteristics
+     * @return 特性的表示形式
      */
     int characteristics();
 
     /**
-     * Returns {@code true} if this Spliterator's {@link
-     * #characteristics} contain all of the given characteristics.
+     * 如果此 Spliterator 的 {@link #characteristics} 包含所有给定的特性，则返回 {@code true}。
      *
      * @implSpec
-     * The default implementation returns true if the corresponding bits
-     * of the given characteristics are set.
+     * 默认实现在给定特性的对应位被设置时返回 true。
      *
-     * @param characteristics the characteristics to check for
-     * @return {@code true} if all the specified characteristics are present,
-     * else {@code false}
+     * @param characteristics 要检查的特性
+     * @return {@code true} 如果所有指定的特性都存在，否则返回 {@code false}
      */
     default boolean hasCharacteristics(int characteristics) {
         return (characteristics() & characteristics) == characteristics;
     }
 
     /**
-     * If this Spliterator's source is {@link #SORTED} by a {@link Comparator},
-     * returns that {@code Comparator}. If the source is {@code SORTED} in
-     * {@linkplain Comparable natural order}, returns {@code null}.  Otherwise,
-     * if the source is not {@code SORTED}, throws {@link IllegalStateException}.
+     * 如果此Spliterator的源按{@link Comparator}进行{@link #SORTED}，则返回该{@code Comparator}。
+     * 如果源按{@linkplain Comparable 自然顺序}进行{@code SORTED}，则返回{@code null}。
+     * 否则，如果源不是{@code SORTED}，则抛出{@link IllegalStateException}。
      *
      * @implSpec
-     * The default implementation always throws {@link IllegalStateException}.
+     * 默认实现始终抛出{@link IllegalStateException}。
      *
-     * @return a Comparator, or {@code null} if the elements are sorted in the
-     * natural order.
-     * @throws IllegalStateException if the spliterator does not report
-     *         a characteristic of {@code SORTED}.
+     * @return 一个Comparator，或者如果元素按自然顺序排序则返回{@code null}。
+     * @throws IllegalStateException 如果spliterator未报告{@code SORTED}特性。
      */
     default Comparator<? super T> getComparator() {
         throw new IllegalStateException();
     }
 
     /**
-     * Characteristic value signifying that an encounter order is defined for
-     * elements. If so, this Spliterator guarantees that method
-     * {@link #trySplit} splits a strict prefix of elements, that method
-     * {@link #tryAdvance} steps by one element in prefix order, and that
-     * {@link #forEachRemaining} performs actions in encounter order.
+     * 表示元素定义了遇到顺序的特性值。
+     * 如果具有此特性，则该Spliterator保证{@link #trySplit}方法分割元素的严格前缀，
+     * {@link #tryAdvance}方法按前缀顺序每次前进一个元素，
+     * 并且{@link #forEachRemaining}按遇到顺序执行操作。
      *
-     * <p>A {@link Collection} has an encounter order if the corresponding
-     * {@link Collection#iterator} documents an order. If so, the encounter
-     * order is the same as the documented order. Otherwise, a collection does
-     * not have an encounter order.
+     * <p>如果相应的{@link Collection#iterator}文档说明了顺序，则{@link Collection}具有遇到顺序。
+     * 如果是这样，遇到顺序与文档记录的顺序相同。否则，集合不具有遇到顺序。
      *
-     * @apiNote Encounter order is guaranteed to be ascending index order for
-     * any {@link List}. But no order is guaranteed for hash-based collections
-     * such as {@link HashSet}. Clients of a Spliterator that reports
-     * {@code ORDERED} are expected to preserve ordering constraints in
-     * non-commutative parallel computations.
+     * @apiNote 对于任何{@link List}，遇到顺序保证是升序索引顺序。
+     * 但对于基于哈希的集合，如{@link HashSet}，不保证任何顺序。
+     * 报告{@code ORDERED}的Spliterator的客户端应当在非交换并行计算中保留排序约束。
      */
     public static final int ORDERED    = 0x00000010;
 
     /**
-     * Characteristic value signifying that, for each pair of
-     * encountered elements {@code x, y}, {@code !x.equals(y)}. This
-     * applies for example, to a Spliterator based on a {@link Set}.
+     * 表示对于每对遇到的元素 {@code x, y}，都有 {@code !x.equals(y)} 的特性值。
+     * 这适用于例如基于 {@link Set} 的 Spliterator。
      */
     public static final int DISTINCT   = 0x00000001;
 
     /**
-     * Characteristic value signifying that encounter order follows a defined
-     * sort order. If so, method {@link #getComparator()} returns the associated
-     * Comparator, or {@code null} if all elements are {@link Comparable} and
-     * are sorted by their natural ordering.
+     * 表示遇到顺序遵循已定义排序顺序的特性值。
+     * 如果是这样，方法 {@link #getComparator()}返回关联的Comparator，
+     * 如果所有元素都是 {@link Comparable} 且按照自然顺序排序，则返回 {@code null}。
      *
-     * <p>A Spliterator that reports {@code SORTED} must also report
-     * {@code ORDERED}.
+     * <p>报告 {@code SORTED} 的Spliterator还必须报告 {@code ORDERED}。
      *
-     * @apiNote The spliterators for {@code Collection} classes in the JDK that
-     * implement {@link NavigableSet} or {@link SortedSet} report {@code SORTED}.
+     * @apiNote JDK中实现 {@link NavigableSet} 或 {@link SortedSet} 的{@code Collection} 类的spliterators报告 {@code SORTED}。
      */
     public static final int SORTED     = 0x00000004;
 
     /**
-     * Characteristic value signifying that the value returned from
-     * {@code estimateSize()} prior to traversal or splitting represents a
-     * finite size that, in the absence of structural source modification,
-     * represents an exact count of the number of elements that would be
-     * encountered by a complete traversal.
+     * 特性值，表示在遍历或分割之前从 {@code estimateSize()} 返回的值代表一个有限大小，
+     * 在没有源结构修改的情况下，这个大小准确地表示完整遍历将遇到的元素数量。
      *
-     * @apiNote Most Spliterators for Collections, that cover all elements of a
-     * {@code Collection} report this characteristic. Sub-spliterators, such as
-     * those for {@link HashSet}, that cover a sub-set of elements and
-     * approximate their reported size do not.
+     * @apiNote 大多数用于 Collections 的 Spliterator，涵盖了一个{@code Collection} 的所有元素，都会报告这个特性。
+     * 子 spliterator，例如那些用于 {@link HashSet} 的，只覆盖元素的子集并且近似报告其大小的，则不会报告这个特性。
      */
     public static final int SIZED      = 0x00000040;
 
     /**
-     * Characteristic value signifying that the source guarantees that
-     * encountered elements will not be {@code null}. (This applies,
-     * for example, to most concurrent collections, queues, and maps.)
+     * 特性值，表示源保证遇到的元素不会是 {@code null}。（这适用于例如，大多数并发集合、队列和映射。）
      */
     public static final int NONNULL    = 0x00000100;
 
     /**
-     * Characteristic value signifying that the element source cannot be
-     * structurally modified; that is, elements cannot be added, replaced, or
-     * removed, so such changes cannot occur during traversal. A Spliterator
-     * that does not report {@code IMMUTABLE} or {@code CONCURRENT} is expected
-     * to have a documented policy (for example throwing
-     * {@link ConcurrentModificationException}) concerning structural
-     * interference detected during traversal.
+     * 特性值，表示元素源不能被结构性修改；即，元素不能被添加、替换或删除，因此在遍历过程中不会发生此类变化。
+     * 不报告 {@code IMMUTABLE} 或{@code CONCURRENT} 的 Spliterator 应当具有明确的文档策略
+     * （例如抛出{@link ConcurrentModificationException}），涉及在遍历过程中检测到的结构干扰。
      */
     public static final int IMMUTABLE  = 0x00000400;
 
     /**
-     * Characteristic value signifying that the element source may be safely
-     * concurrently modified (allowing additions, replacements, and/or removals)
-     * by multiple threads without external synchronization. If so, the
-     * Spliterator is expected to have a documented policy concerning the impact
-     * of modifications during traversal.
+     * 特性值，表示元素源可以被多个线程安全地并发修改（允许添加、替换和/或删除），无需外部同步。
+     * 如果是这样，则Spliterator应当具有明确的文档策略，说明在遍历过程中修改的影响。
      *
-     * <p>A top-level Spliterator should not report both {@code CONCURRENT} and
-     * {@code SIZED}, since the finite size, if known, may change if the source
-     * is concurrently modified during traversal. Such a Spliterator is
-     * inconsistent and no guarantees can be made about any computation using
-     * that Spliterator. Sub-spliterators may report {@code SIZED} if the
-     * sub-split size is known and additions or removals to the source are not
-     * reflected when traversing.
+     * <p>顶级Spliterator不应同时报告{@code CONCURRENT}和{@code SIZED}，
+     * 因为如果源在遍历过程中被并发修改，已知的有限大小可能会改变。
+     * 这样的Spliterator是不一致的，无法对使用该Spliterator的任何计算做出保证。
+     * 如果子分割大小已知，且遍历时不反映对源的添加或删除操作，则子spliterator可以报告{@code SIZED}。
      *
-     * @apiNote Most concurrent collections maintain a consistency policy
-     * guaranteeing accuracy with respect to elements present at the point of
-     * Spliterator construction, but possibly not reflecting subsequent
-     * additions or removals.
+     * @apiNote 大多数并发集合维护一种一致性策略，保证对于Spliterator构造时存在的元素是准确的，但可能不反映后续的添加或删除操作。
      */
     public static final int CONCURRENT = 0x00001000;
 
     /**
-     * Characteristic value signifying that all Spliterators resulting from
-     * {@code trySplit()} will be both {@link #SIZED} and {@link #SUBSIZED}.
-     * (This means that all child Spliterators, whether direct or indirect, will
-     * be {@code SIZED}.)
+     * 特性值，表明所有从{@code trySplit()}产生的Spliterators都将同时具有{@link #SIZED}和{@link #SUBSIZED}特性。
+     * （这意味着所有子Spliterators，无论是直接的还是间接的，都将是{@code SIZED}。）
      *
-     * <p>A Spliterator that does not report {@code SIZED} as required by
-     * {@code SUBSIZED} is inconsistent and no guarantees can be made about any
-     * computation using that Spliterator.
+     * <p>不报告{@code SUBSIZED}所要求的{@code SIZED}特性的Spliterator是不一致的，无法对使用该Spliterator的任何计算做出保证。
      *
-     * @apiNote Some spliterators, such as the top-level spliterator for an
-     * approximately balanced binary tree, will report {@code SIZED} but not
-     * {@code SUBSIZED}, since it is common to know the size of the entire tree
-     * but not the exact sizes of subtrees.
+     * @apiNote 有些spliterators，例如近似平衡二叉树的顶级spliterator，将报告{@code SIZED}但不报告{@code SUBSIZED}，
+     * 因为通常能够知道整棵树的大小，但不能准确知道子树的大小。
      */
     public static final int SUBSIZED = 0x00004000;
 
     /**
-     * A Spliterator specialized for primitive values.
+     * 专门用于原始类型值的Spliterator。
      *
-     * @param <T> the type of elements returned by this Spliterator.  The
-     * type must be a wrapper type for a primitive type, such as {@code Integer}
-     * for the primitive {@code int} type.
-     * @param <T_CONS> the type of primitive consumer.  The type must be a
-     * primitive specialization of {@link java.util.function.Consumer} for
-     * {@code T}, such as {@link java.util.function.IntConsumer} for
-     * {@code Integer}.
-     * @param <T_SPLITR> the type of primitive Spliterator.  The type must be
-     * a primitive specialization of Spliterator for {@code T}, such as
-     * {@link Spliterator.OfInt} for {@code Integer}.
+     * @param <T> 此Spliterator返回的元素类型。
+     *           该类型必须是原始类型的包装类型，例如对于原始类型{@code int}使用{@code Integer}。
+     * @param <T_CONS> 原始类型消费者的类型。
+     *                该类型必须是{@link java.util.function.Consumer}对{@code T}的原始类型专门化，
+     *                例如对于{@code Integer}使用{@link java.util.function.IntConsumer}。
+     * @param <T_SPLITR> 原始类型Spliterator的类型。
+     *                  该类型必须是Spliterator对{@code T}的原始类型专门化，
+     *                  例如对于{@code Integer}使用{@link Spliterator.OfInt}。
      *
      * @see Spliterator.OfInt
      * @see Spliterator.OfLong
@@ -602,34 +459,27 @@ public interface Spliterator<T> {
         T_SPLITR trySplit();
 
         /**
-         * If a remaining element exists, performs the given action on it,
-         * returning {@code true}; else returns {@code false}.  If this
-         * Spliterator is {@link #ORDERED} the action is performed on the
-         * next element in encounter order.  Exceptions thrown by the
-         * action are relayed to the caller.
+         * 如果存在剩余元素，则对其执行给定操作，返回 {@code true}；否则返回 {@code false}。
+         * 如果这个Spliterator 是 {@link #ORDERED}，则按照遇到顺序对下一个元素执行操作。
+         * 由操作抛出的异常会传递给调用者。
          *
-         * @param action The action
-         * @return {@code false} if no remaining elements existed
-         * upon entry to this method, else {@code true}.
-         * @throws NullPointerException if the specified action is null
+         * @param action 要执行的操作
+         * @return 如果在进入此方法时不存在剩余元素，则返回 {@code false}，否则返回 {@code true}。
+         * @throws NullPointerException 如果指定的操作为 null
          */
         @SuppressWarnings("overloads")
         boolean tryAdvance(T_CONS action);
 
         /**
-         * Performs the given action for each remaining element, sequentially in
-         * the current thread, until all elements have been processed or the
-         * action throws an exception.  If this Spliterator is {@link #ORDERED},
-         * actions are performed in encounter order.  Exceptions thrown by the
-         * action are relayed to the caller.
+         * 对每个剩余元素执行给定操作，按顺序在当前线程中执行，直到所有元素都被处理完或操作抛出异常。
+         * 如果这个 Spliterator是 {@link #ORDERED}，则按照遇到顺序执行操作。
+         * 由操作抛出的异常会传递给调用者。
          *
          * @implSpec
-         * The default implementation repeatedly invokes {@link #tryAdvance}
-         * until it returns {@code false}.  It should be overridden whenever
-         * possible.
+         * 默认实现重复调用 {@link #tryAdvance}直到它返回 {@code false}。应尽可能重写此方法。
          *
-         * @param action The action
-         * @throws NullPointerException if the specified action is null
+         * @param action 要执行的操作
+         * @throws NullPointerException 如果指定的操作为 null
          */
         @SuppressWarnings("overloads")
         default void forEachRemaining(T_CONS action) {
@@ -638,7 +488,7 @@ public interface Spliterator<T> {
     }
 
     /**
-     * A Spliterator specialized for {@code int} values.
+     * 专门用于 {@code int} 值的 Spliterator。
      * @since 1.8
      */
     public interface OfInt extends OfPrimitive<Integer, IntConsumer, OfInt> {
@@ -657,12 +507,10 @@ public interface Spliterator<T> {
         /**
          * {@inheritDoc}
          * @implSpec
-         * If the action is an instance of {@code IntConsumer} then it is cast
-         * to {@code IntConsumer} and passed to
-         * {@link #tryAdvance(java.util.function.IntConsumer)}; otherwise
-         * the action is adapted to an instance of {@code IntConsumer}, by
-         * boxing the argument of {@code IntConsumer}, and then passed to
-         * {@link #tryAdvance(java.util.function.IntConsumer)}.
+         * 如果 action 是 {@code IntConsumer} 的实例，则将其转换为 {@code IntConsumer}
+         * 并传递给 {@link #tryAdvance(java.util.function.IntConsumer)}；
+         * 否则，通过对 {@code IntConsumer} 的参数进行装箱，将 action 适配为{@code IntConsumer} 的实例，然后传递给
+         * {@link #tryAdvance(java.util.function.IntConsumer)}。
          */
         @Override
         default boolean tryAdvance(Consumer<? super Integer> action) {
@@ -680,12 +528,10 @@ public interface Spliterator<T> {
         /**
          * {@inheritDoc}
          * @implSpec
-         * If the action is an instance of {@code IntConsumer} then it is cast
-         * to {@code IntConsumer} and passed to
-         * {@link #forEachRemaining(java.util.function.IntConsumer)}; otherwise
-         * the action is adapted to an instance of {@code IntConsumer}, by
-         * boxing the argument of {@code IntConsumer}, and then passed to
-         * {@link #forEachRemaining(java.util.function.IntConsumer)}.
+         * 如果action是{@code IntConsumer}的实例，则将其转换为{@code IntConsumer}
+         * 并传递给{@link #forEachRemaining(java.util.function.IntConsumer)}；
+         * 否则，action被适配为{@code IntConsumer}的实例，通过对{@code IntConsumer}的参数进行装箱，
+         * 然后传递给{@link #forEachRemaining(java.util.function.IntConsumer)}。
          */
         @Override
         default void forEachRemaining(Consumer<? super Integer> action) {
@@ -702,7 +548,7 @@ public interface Spliterator<T> {
     }
 
     /**
-     * A Spliterator specialized for {@code long} values.
+     * 专门用于 {@code long} 值的 Spliterator。
      * @since 1.8
      */
     public interface OfLong extends OfPrimitive<Long, LongConsumer, OfLong> {
@@ -721,12 +567,10 @@ public interface Spliterator<T> {
         /**
          * {@inheritDoc}
          * @implSpec
-         * If the action is an instance of {@code LongConsumer} then it is cast
-         * to {@code LongConsumer} and passed to
-         * {@link #tryAdvance(java.util.function.LongConsumer)}; otherwise
-         * the action is adapted to an instance of {@code LongConsumer}, by
-         * boxing the argument of {@code LongConsumer}, and then passed to
-         * {@link #tryAdvance(java.util.function.LongConsumer)}.
+         * 如果action是{@code LongConsumer}的实例，则将其转换为{@code LongConsumer}并传递给
+         * {@link #tryAdvance(java.util.function.LongConsumer)}；
+         * 否则，action被适配为{@code LongConsumer}的实例，通过对{@code LongConsumer}的参数进行装箱，
+         * 然后传递给{@link #tryAdvance(java.util.function.LongConsumer)}。
          */
         @Override
         default boolean tryAdvance(Consumer<? super Long> action) {
@@ -744,12 +588,10 @@ public interface Spliterator<T> {
         /**
          * {@inheritDoc}
          * @implSpec
-         * If the action is an instance of {@code LongConsumer} then it is cast
-         * to {@code LongConsumer} and passed to
-         * {@link #forEachRemaining(java.util.function.LongConsumer)}; otherwise
-         * the action is adapted to an instance of {@code LongConsumer}, by
-         * boxing the argument of {@code LongConsumer}, and then passed to
-         * {@link #forEachRemaining(java.util.function.LongConsumer)}.
+         * 如果action是{@code LongConsumer}的实例，则将其转换为{@code LongConsumer}并传递给
+         * {@link #forEachRemaining(java.util.function.LongConsumer)}；
+         * 否则，action被适配为{@code LongConsumer}的实例，通过对{@code LongConsumer}的参数进行装箱，
+         * 然后传递给{@link #forEachRemaining(java.util.function.LongConsumer)}。
          */
         @Override
         default void forEachRemaining(Consumer<? super Long> action) {
@@ -766,7 +608,7 @@ public interface Spliterator<T> {
     }
 
     /**
-     * A Spliterator specialized for {@code double} values.
+     * 专门用于 {@code double} 值的 Spliterator。
      * @since 1.8
      */
     public interface OfDouble extends OfPrimitive<Double, DoubleConsumer, OfDouble> {
@@ -785,12 +627,10 @@ public interface Spliterator<T> {
         /**
          * {@inheritDoc}
          * @implSpec
-         * If the action is an instance of {@code DoubleConsumer} then it is
-         * cast to {@code DoubleConsumer} and passed to
-         * {@link #tryAdvance(java.util.function.DoubleConsumer)}; otherwise
-         * the action is adapted to an instance of {@code DoubleConsumer}, by
-         * boxing the argument of {@code DoubleConsumer}, and then passed to
-         * {@link #tryAdvance(java.util.function.DoubleConsumer)}.
+         * 如果action是{@code DoubleConsumer}的实例，则将其转换为{@code DoubleConsumer}并传递给
+         * {@link #tryAdvance(java.util.function.DoubleConsumer)}；
+         * 否则，action被适配为{@code DoubleConsumer}的实例，通过对{@code DoubleConsumer}的参数进行装箱，
+         * 然后传递给{@link #tryAdvance(java.util.function.DoubleConsumer)}。
          */
         @Override
         default boolean tryAdvance(Consumer<? super Double> action) {
@@ -808,13 +648,10 @@ public interface Spliterator<T> {
         /**
          * {@inheritDoc}
          * @implSpec
-         * If the action is an instance of {@code DoubleConsumer} then it is
-         * cast to {@code DoubleConsumer} and passed to
-         * {@link #forEachRemaining(java.util.function.DoubleConsumer)};
-         * otherwise the action is adapted to an instance of
-         * {@code DoubleConsumer}, by boxing the argument of
-         * {@code DoubleConsumer}, and then passed to
-         * {@link #forEachRemaining(java.util.function.DoubleConsumer)}.
+         * 如果action是{@code DoubleConsumer}的实例，则将其转换为{@code DoubleConsumer}并传递给
+         * {@link #forEachRemaining(java.util.function.DoubleConsumer)}；
+         * 否则，action被适配为{@code DoubleConsumer}的实例，通过对{@code DoubleConsumer}的参数进行装箱，
+         * 然后传递给{@link #forEachRemaining(java.util.function.DoubleConsumer)}。
          */
         @Override
         default void forEachRemaining(Consumer<? super Double> action) {
